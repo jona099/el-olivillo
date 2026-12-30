@@ -50,3 +50,6 @@ Thumbs.db
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+
+# Datos de la finca: nunca al repositorio publico
+/privado/

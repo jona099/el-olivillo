@@ -1,4 +1,5 @@
 import { Dexie, type Table } from 'dexie';
+import type { MultiPolygon, Polygon } from 'geojson';
 
 export interface Registro {
   id: string;
@@ -26,6 +27,42 @@ export interface Labor extends Registro {
   /** AAAA-MM-DD */
   fecha: string;
   nota: string;
+  zona_id?: string | null;
+}
+
+export type Forma = Polygon | MultiPolygon;
+
+/** Sin referencia es el perímetro real de la finca; con ella, una parcela del Catastro. */
+export interface Recinto extends Registro {
+  referencia: string | null;
+  superficie_m2: number;
+  geometria: Forma;
+}
+
+export const TIPOS_ZONA = [
+  'olivar',
+  'frutales',
+  'nogales',
+  'huerta',
+  'vina',
+  'cereal',
+  'seto',
+  'caseta',
+  'otra',
+] as const;
+export type TipoZona = (typeof TIPOS_ZONA)[number];
+
+export interface Zona extends Registro {
+  nombre: string;
+  tipo: TipoZona;
+  superficie_m2: number;
+  geometria: Forma;
+  cultivo: string;
+  variedad: string;
+  arboles: number | null;
+  marco: string;
+  ano_plantacion: number | null;
+  nota: string;
 }
 
 export interface Foto extends Registro {
@@ -48,9 +85,10 @@ export interface Perfil {
   nombre: string;
 }
 
-/** Tablas que se editan en el móvil, en el orden en que deben subir (las fotos dependen de su labor). */
-export const TABLAS = ['labores', 'fotos'] as const;
+/** Tablas que se editan en el móvil, en el orden en que deben subir (unas dependen de otras). */
+export const TABLAS = ['recintos', 'zonas', 'labores', 'fotos'] as const;
 export type Tabla = (typeof TABLAS)[number];
+export type Fila = Recinto | Zona | Labor | Foto;
 
 /** Tablas que solo se leen; se descargan enteras. */
 export const TABLAS_LECTURA = ['parcelas', 'miembros', 'perfiles'] as const;
@@ -68,6 +106,8 @@ export interface Pendiente {
 }
 
 export class BdLocal extends Dexie {
+  recintos!: Table<Recinto, string>;
+  zonas!: Table<Zona, string>;
   labores!: Table<Labor, string>;
   fotos!: Table<Foto, string>;
   parcelas!: Table<Parcela, string>;
@@ -75,6 +115,8 @@ export class BdLocal extends Dexie {
   perfiles!: Table<Perfil, string>;
   pendientes!: Table<Pendiente, [string, string]>;
   archivos!: Table<{ id: string; blob: Blob }, string>;
+  /** Trozos de la ortofoto para ver el plano sin red. Clave: zoom/x/y. */
+  teselas!: Table<{ clave: string; blob: Blob }, string>;
   cursores!: Table<{ tabla: string; hasta: string }, string>;
 
   constructor(nombre: string) {
@@ -89,16 +131,22 @@ export class BdLocal extends Dexie {
       archivos: 'id',
       cursores: 'tabla',
     });
+    this.version(2).stores({
+      recintos: 'id',
+      zonas: 'id',
+      labores: 'id, fecha, zona_id',
+      teselas: 'clave',
+    });
   }
 
   /** Guarda registros y los deja pendientes de subir, todo o nada. */
   async guardar(
-    cambios: { tabla: Tabla; fila: Labor | Foto }[],
+    cambios: { tabla: Tabla; fila: Fila }[],
     archivos: { id: string; blob: Blob }[] = [],
   ): Promise<void> {
     await this.transaction(
       'rw',
-      [this.labores, this.fotos, this.pendientes, this.archivos],
+      [...TABLAS.map((t) => this.table(t)), this.pendientes, this.archivos],
       async () => {
         await this.archivos.bulkPut(archivos);
         for (const { tabla, fila } of cambios) {

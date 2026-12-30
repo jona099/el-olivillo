@@ -1,4 +1,12 @@
-import { Component, type OnDestroy, type OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  type OnDestroy,
+  type OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -6,8 +14,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { type Foto, type Labor, TIPOS_LABOR, type TipoLabor } from '../core/bd-local';
+import { enVivo } from '../core/en-vivo';
 import { comprimir } from '../core/imagen';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
@@ -24,7 +33,6 @@ function hoy(): string {
   selector: 'app-editar-labor',
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -38,6 +46,8 @@ function hoy(): string {
 export class EditarLabor implements OnInit, OnDestroy {
   /** Llega de la ruta; falta al crear una labor nueva. */
   readonly id = input<string>();
+  /** Zona elegida de antemano al apuntar desde su ficha (?zona=). */
+  readonly zona = input<string>();
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -46,6 +56,13 @@ export class EditarLabor implements OnInit, OnDestroy {
   protected readonly tipos = TIPOS_LABOR;
   protected readonly nombres = NOMBRE_LABOR;
 
+  private readonly todasLasZonas = enVivo((bd) => bd.zonas.toArray(), []);
+  /** Las borradas solo aparecen si la labor ya era de una de ellas. */
+  protected readonly zonas = computed(() =>
+    this.todasLasZonas()
+      .filter((z) => !z.borrado_en || z.id === this.labor()?.zona_id)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+  );
   protected readonly labor = signal<Labor | null>(null);
   protected readonly noExiste = signal(false);
   protected readonly fotos = signal<Foto[]>([]);
@@ -57,12 +74,14 @@ export class EditarLabor implements OnInit, OnDestroy {
   protected readonly formulario = new FormGroup({
     tipo: new FormControl<TipoLabor | null>(null, Validators.required),
     fecha: new FormControl(hoy(), { nonNullable: true, validators: Validators.required }),
+    zona_id: new FormControl<string | null>(null),
     nota: new FormControl('', { nonNullable: true, validators: Validators.maxLength(5000) }),
   });
 
   async ngOnInit(): Promise<void> {
     const id = this.id();
     const bd = this.sesion.bd();
+    if (!id) this.formulario.patchValue({ zona_id: this.zona() ?? null });
     if (!id || !bd) return;
     const labor = await bd.labores.get(id);
     if (!labor || labor.borrado_en) {
@@ -70,7 +89,12 @@ export class EditarLabor implements OnInit, OnDestroy {
       return;
     }
     this.labor.set(labor);
-    this.formulario.setValue({ tipo: labor.tipo, fecha: labor.fecha, nota: labor.nota });
+    this.formulario.setValue({
+      tipo: labor.tipo,
+      fecha: labor.fecha,
+      zona_id: labor.zona_id ?? null,
+      nota: labor.nota,
+    });
     if (!this.parcela.puedeEditar()) this.formulario.disable();
     this.fotos.set(
       (await bd.fotos.where('labor_id').equals(id).toArray()).filter((f) => !f.borrado_en),
@@ -114,7 +138,7 @@ export class EditarLabor implements OnInit, OnDestroy {
     if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
     this.guardando.set(true);
     const ahora = new Date().toISOString();
-    const { tipo, fecha, nota } = this.formulario.getRawValue();
+    const { tipo, fecha, zona_id, nota } = this.formulario.getRawValue();
     const labor: Labor = {
       ...(this.labor() ?? {
         id: crypto.randomUUID(),
@@ -124,6 +148,7 @@ export class EditarLabor implements OnInit, OnDestroy {
       }),
       tipo: tipo!,
       fecha,
+      zona_id,
       nota: nota.trim(),
     };
     try {
@@ -141,11 +166,17 @@ export class EditarLabor implements OnInit, OnDestroy {
         ],
         this.nuevas().map(({ id, blob }) => ({ id, blob })),
       );
-      await this.router.navigateByUrl('/');
+      this.volver();
     } catch {
       this.guardando.set(false);
       this.avisos.open('No se ha guardado. Revisa si queda espacio en el móvil.', 'Cerrar');
     }
+  }
+
+  /** A la ficha de la zona si se vino de ella; si no, a la lista. */
+  protected volver(): void {
+    if (this.zona()) void this.router.navigate(['/zonas', this.zona()]);
+    else void this.router.navigateByUrl('/');
   }
 
   protected async borrar(): Promise<void> {

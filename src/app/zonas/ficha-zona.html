@@ -1,0 +1,96 @@
+<div class="titulo">
+  <a mat-icon-button routerLink="/plano" aria-label="Volver">
+    <mat-icon svgIcon="volver" />
+  </a>
+  <h1>{{ zona()?.nombre ?? (id() ? 'Zona' : 'Zona nueva') }}</h1>
+  @if (zona() && parcela.puedeEditar()) {
+    <a
+      mat-icon-button
+      routerLink="/plano"
+      [queryParams]="{ editar: id() }"
+      aria-label="Cambiar la forma"
+    >
+      <mat-icon svgIcon="forma" />
+    </a>
+    <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar zona">
+      <mat-icon svgIcon="borrar" />
+    </button>
+  }
+</div>
+
+@if (noExiste()) {
+  <p>Esta zona ya no existe.</p>
+} @else {
+  <p>Superficie: {{ textoSuperficie(superficie_m2()) }}</p>
+
+  @if (id()) {
+    <section>
+      <h2>Historial</h2>
+      @if (parcela.puedeEditar()) {
+        <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
+          Apuntar labor aquí
+        </a>
+      }
+      <mat-nav-list>
+        @for (l of labores(); track l.id) {
+          <a mat-list-item [routerLink]="['/labores', l.id]" [queryParams]="{ zona: id() }">
+            <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
+            <span matListItemTitle>{{ nombreLabor[l.tipo] }}</span>
+            <span matListItemLine>
+              {{ l.fecha | date: 'd MMM y' }}{{ l.nota ? ' · ' + l.nota : '' }}
+            </span>
+          </a>
+        } @empty {
+          <p>Todavía no hay labores en esta zona.</p>
+        }
+      </mat-nav-list>
+    </section>
+    <h2>Datos</h2>
+  }
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" />
+      <mat-error>Ponle un nombre de hasta 100 letras.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo</mat-label>
+      <mat-select formControlName="tipo">
+        @for (t of tipos; track t) {
+          <mat-option [value]="t">{{ tipo[t].nombre }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Elige el tipo de zona.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Cultivo</mat-label>
+      <input matInput formControlName="cultivo" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Variedad</mat-label>
+      <input matInput formControlName="variedad" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Número de árboles</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="arboles" />
+      <mat-error>Escribe un número entero.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Marco de plantación</mat-label>
+      <input matInput formControlName="marco" />
+      <mat-hint>Por ejemplo, 6 × 6 m</mat-hint>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Año de plantación</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="ano_plantacion" />
+      <mat-error>Escribe el año con cuatro cifras.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Nota</mat-label>
+      <textarea matInput formControlName="nota" rows="3"></textarea>
+    </mat-form-field>
+    @if (parcela.puedeEditar()) {
+      <button mat-flat-button type="submit" [disabled]="guardando()">Guardar</button>
+    }
+  </form>
+}

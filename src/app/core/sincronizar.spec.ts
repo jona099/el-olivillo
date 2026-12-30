@@ -4,7 +4,12 @@ import { descartarRechazados, sincronizar } from './sincronizar';
 
 /** Servidor de mentira con las mismas reglas: la hora la pone él y gana el último que llega. */
 class Servidor {
-  tablas: Record<Tabla, Map<string, Registro>> = { labores: new Map(), fotos: new Map() };
+  tablas: Record<Tabla, Map<string, Registro>> = {
+    recintos: new Map(),
+    zonas: new Map(),
+    labores: new Map(),
+    fotos: new Map(),
+  };
   archivos = new Set<string>();
   reloj = Date.parse('2026-12-30T10:00:00Z');
   antesDeResponder?: () => Promise<void> | void;

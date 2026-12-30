@@ -1,0 +1,35 @@
+.marco {
+  position: relative;
+  margin: 0 -16px 16px;
+}
+
+.lienzo {
+  height: 60dvh;
+  min-height: 320px;
+  background: var(--mat-sys-surface-container-high);
+}
+
+.ubicar {
+  position: absolute;
+  right: 12px;
+  bottom: 32px;
+  z-index: 500;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.muestra {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 6px;
+}
+
+a[target] {
+  color: var(--mat-sys-primary);
+}

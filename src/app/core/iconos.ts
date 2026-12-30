@@ -3,6 +3,10 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import {
   mdiAccountCircleOutline,
+  mdiCrosshairsGps,
+  mdiMapOutline,
+  mdiNotebookOutline,
+  mdiVectorPolygon,
   mdiArrowLeft,
   mdiBasketOutline,
   mdiCameraPlusOutline,
@@ -29,6 +33,10 @@ const ICONOS: Record<string, string> = {
   alerta: mdiCloudAlertOutline,
   cuenta: mdiAccountCircleOutline,
   volver: mdiArrowLeft,
+  plano: mdiMapOutline,
+  labores: mdiNotebookOutline,
+  ubicacion: mdiCrosshairsGps,
+  forma: mdiVectorPolygon,
   anadir: mdiPlus,
   camara: mdiCameraPlusOutline,
   quitar: mdiClose,

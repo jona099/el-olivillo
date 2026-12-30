@@ -12,7 +12,8 @@
           "/manifest.webmanifest",
           "/*.css",
           "/*.js",
-          "/**/*.woff2"
+          "/**/*.woff2",
+          "/media/*.png"
         ]
       }
     },

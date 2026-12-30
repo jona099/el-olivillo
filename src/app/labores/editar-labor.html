@@ -1,7 +1,7 @@
 <div class="titulo">
-  <a mat-icon-button routerLink="/" aria-label="Volver">
+  <button mat-icon-button type="button" (click)="volver()" aria-label="Volver">
     <mat-icon svgIcon="volver" />
-  </a>
+  </button>
   <h1>{{ id() ? 'Labor' : 'Apuntar labor' }}</h1>
   @if (labor() && parcela.puedeEditar()) {
     <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar labor">
@@ -28,6 +28,17 @@
       <input matInput type="date" formControlName="fecha" />
       <mat-error>Elige la fecha.</mat-error>
     </mat-form-field>
+    @if (zonas().length) {
+      <mat-form-field appearance="outline">
+        <mat-label>Zona</mat-label>
+        <mat-select formControlName="zona_id">
+          <mat-option [value]="null">Toda la finca</mat-option>
+          @for (z of zonas(); track z.id) {
+            <mat-option [value]="z.id">{{ z.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
     <mat-form-field appearance="outline">
       <mat-label>Nota</mat-label>
       <textarea matInput formControlName="nota" rows="4"></textarea>

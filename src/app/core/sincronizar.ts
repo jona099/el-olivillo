@@ -91,7 +91,7 @@ async function bajar(
 export async function descartarRechazados(bd: BdLocal): Promise<void> {
   await bd.transaction(
     'rw',
-    [bd.labores, bd.fotos, bd.archivos, bd.pendientes, bd.cursores],
+    [...TABLAS.map((t) => bd.table(t)), bd.archivos, bd.pendientes, bd.cursores],
     async () => {
       for (const p of await bd.pendientes.filter((x) => !!x.error).toArray()) {
         await bd.table(p.tabla).delete(p.id);

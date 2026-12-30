@@ -1,0 +1,66 @@
+<h1>Plano</h1>
+<div class="marco">
+  <div #lienzo class="lienzo"></div>
+  <button
+    mat-mini-fab
+    type="button"
+    class="ubicar"
+    (click)="ubicar()"
+    aria-label="Ir a mi ubicación"
+  >
+    <mat-icon svgIcon="ubicacion" />
+  </button>
+</div>
+
+@if (editar()) {
+  <p role="status">
+    @if (dibujando()) {
+      Toca cada esquina en el mapa y, para cerrar la forma, vuelve a tocar la primera.
+    } @else {
+      Superficie: {{ textoSuperficie(dibujado()) }}. Arrastra las esquinas para ajustar.
+    }
+  </p>
+  <div class="acciones">
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="!dibujado() || dibujando()"
+      (click)="guardarForma()"
+    >
+      Guardar forma
+    </button>
+    @if (dibujado() && !dibujando()) {
+      @if (editar() !== 'perimetro') {
+        <button mat-stroked-button type="button" (click)="dibujar()">Añadir otra parte</button>
+      }
+      <button mat-stroked-button type="button" (click)="empezarDeNuevo()">Dibujar de nuevo</button>
+    }
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+  </div>
+} @else {
+  <p>
+    @if (superficieTotal()) {
+      Finca: {{ textoSuperficie(superficieTotal()) }}.
+    } @else {
+      Empieza por el contorno de la finca.
+    }
+    @if (enlaceGoogle(); as url) {
+      <a [href]="url" target="_blank" rel="noopener">Abrir en Google Maps</a>
+    }
+  </p>
+  @if (parcela.puedeEditar()) {
+    <div class="acciones">
+      <a mat-flat-button routerLink="/plano" [queryParams]="{ editar: 'nueva' }">Añadir zona</a>
+      <a mat-stroked-button routerLink="/plano/contorno">Contorno</a>
+    </div>
+  }
+  <mat-nav-list aria-label="Zonas">
+    @for (z of zonas(); track z.id) {
+      <a mat-list-item [routerLink]="['/zonas', z.id]">
+        <span matListItemIcon class="muestra" [style.background]="tipos[z.tipo].color"></span>
+        <span matListItemTitle>{{ z.nombre }}</span>
+        <span matListItemLine>{{ textoSuperficie(z.superficie_m2) }}</span>
+      </a>
+    }
+  </mat-nav-list>
+}

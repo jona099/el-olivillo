@@ -130,3 +130,32 @@ test('los archivos siguen los mismos permisos', async () => {
   assert.equal((await como(LUIS, 'select * from storage.objects')).length, 1);
   assert.equal((await como(EXTRA, 'select * from storage.objects')).length, 0);
 });
+
+test('recintos y zonas siguen las mismas reglas', async () => {
+  const forma = `'{"type":"Polygon","coordinates":[]}'`;
+  const zona = (id, parcela) =>
+    `insert into zonas (id, parcela_id, nombre, tipo, superficie_m2, geometria)
+     values ('${id}', '${parcela}', 'Olivar', 'olivar', 10, ${forma})`;
+  const recinto = (parcela, ref) =>
+    `insert into recintos (id, parcela_id, referencia, superficie_m2, geometria)
+     values (gen_random_uuid(), '${parcela}', ${ref}, 10, ${forma})`;
+  const [Z1, Z2] = ['30000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000002'];
+  await como(ANA, zona(Z1, P1));
+  await como(EXTRA, zona(Z2, P2));
+  await como(ANA, recinto(P1, `'45108A02900002'`));
+  await como(ANA, recinto(P1, 'null'));
+  await assert.rejects(como(ANA, recinto(P1, `'mal'`)), /check constraint/);
+
+  for (const t of ['zonas', 'recintos']) {
+    assert.ok((await como(LUIS, `select * from ${t}`)).length);
+    assert.ok(!JSON.stringify(await como(EXTRA, `select * from ${t}`)).includes(P1));
+    assert.equal((await como(LUIS, `update ${t} set superficie_m2 = 1 returning id`)).length, 0);
+    await assert.rejects(como(null, `select * from ${t}`, 'anon'), /permission denied/);
+    await assert.rejects(como(ANA, `delete from ${t}`), /permission denied/);
+  }
+  await assert.rejects(como(LUIS, recinto(P1, 'null')), /row-level security/);
+  await assert.rejects(como(EXTRA, recinto(P1, 'null')), /row-level security/);
+
+  await como(ANA, `update labores set zona_id = '${Z1}'`);
+  await assert.rejects(como(ANA, `update labores set zona_id = '${Z2}'`), /foreign key/);
+});

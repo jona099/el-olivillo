@@ -31,10 +31,13 @@
               }
             ],
             "styles": [
+              "leaflet/dist/leaflet.css",
+              "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css",
               "@fontsource/roboto/latin-400.css",
               "@fontsource/roboto/latin-500.css",
               "src/styles.scss"
-            ]
+            ],
+            "allowedCommonJsDependencies": ["leaflet", "@geoman-io/leaflet-geoman-free"]
           },
           "configurations": {
             "production": {

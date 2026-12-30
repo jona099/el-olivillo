@@ -12,3 +12,20 @@
 <main>
   <router-outlet />
 </main>
+@if (sesion.usuario()) {
+  <nav aria-label="Secciones">
+    <a
+      routerLink="/"
+      routerLinkActive="activa"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      <mat-icon svgIcon="labores" aria-hidden="true" />
+      Labores
+    </a>
+    <a routerLink="/plano" routerLinkActive="activa" ariaCurrentWhenActive="page">
+      <mat-icon svgIcon="plano" aria-hidden="true" />
+      Plano
+    </a>
+  </nav>
+}

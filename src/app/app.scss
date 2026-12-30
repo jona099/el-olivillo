@@ -1,7 +1,7 @@
 mat-toolbar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 1000;
   box-sizing: content-box;
   width: auto;
   padding-top: env(safe-area-inset-top);
@@ -20,5 +20,32 @@ mat-toolbar {
 main {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--mat-sys-surface-container);
+
+  a {
+    display: flex;
+    flex: 0 1 168px;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-medium);
+    text-decoration: none;
+  }
+
+  .activa {
+    color: var(--mat-sys-primary);
+    font-weight: 500;
+  }
 }

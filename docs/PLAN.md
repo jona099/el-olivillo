@@ -174,7 +174,6 @@ Cada fase termina con la app publicada y utilizable. Tamaño relativo: S, M, L.
 
 **Pendiente**
 
-- Fase 2: referencia catastral, imagen del Catastro, ubicación en Google Maps y lista de zonas. Estos datos no se suben al repositorio.
 - Fase 5: categorías del pozo, unidad del contador, potencia de la bomba y si el contrato es PVPC o de mercado libre.
 - Fase 7: si aplicáis fitosanitarios de uso profesional.
 - Fase 8: cultivos y variedades.

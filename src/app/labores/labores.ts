@@ -30,7 +30,7 @@ import { NOMBRE_LABOR } from './tipos';
         @for (l of lista; track l.id) {
           <a mat-list-item [routerLink]="['/labores', l.id]">
             <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
-            <span matListItemTitle>{{ nombres[l.tipo] }}</span>
+            <span matListItemTitle>{{ nombres[l.tipo] }}{{ l.zona ? ' en ' + l.zona : '' }}</span>
             <span matListItemLine>
               {{ l.fecha | date: 'd MMM y' }}{{ l.nota ? ' · ' + l.nota : '' }}
             </span>
@@ -56,7 +56,7 @@ import { NOMBRE_LABOR } from './tipos';
     .anadir {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));
-      bottom: calc(16px + env(safe-area-inset-bottom));
+      bottom: calc(84px + env(safe-area-inset-bottom));
     }
   `,
 })
@@ -65,6 +65,7 @@ export class Labores {
   protected readonly sincronizacion = inject(Sincronizacion);
   protected readonly nombres = NOMBRE_LABOR;
   private readonly fotos = enVivo((bd) => bd.fotos.filter((f) => !f.borrado_en).toArray(), []);
+  private readonly zonas = enVivo((bd) => bd.zonas.toArray(), []);
   private readonly todas = enVivo(
     (bd) =>
       bd.labores
@@ -77,6 +78,11 @@ export class Labores {
   protected readonly labores = computed(() => {
     const cuenta = new Map<string, number>();
     for (const f of this.fotos()) cuenta.set(f.labor_id, (cuenta.get(f.labor_id) ?? 0) + 1);
-    return this.todas()?.map((l) => ({ ...l, fotos: cuenta.get(l.id) ?? 0 }));
+    const zonas = new Map(this.zonas().map((z) => [z.id, z.nombre]));
+    return this.todas()?.map((l) => ({
+      ...l,
+      fotos: cuenta.get(l.id) ?? 0,
+      zona: zonas.get(l.zona_id ?? ''),
+    }));
   });
 }

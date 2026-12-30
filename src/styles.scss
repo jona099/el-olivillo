@@ -38,3 +38,19 @@ form {
 .error {
   color: var(--mat-sys-error);
 }
+
+// Nombres sobre el mapa: Leaflet los crea fuera de los componentes.
+.leaflet-tooltip.nombre-zona {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font:
+    500 13px Roboto,
+    sans-serif;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000,
+    0 0 6px #000;
+}
