@@ -1,0 +1,145 @@
+:host {
+  display: block;
+}
+
+.lectura {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin: 0 0 10px;
+  color: var(--color-suave);
+  font-size: 14px;
+
+  strong {
+    color: var(--color-primario-oscuro);
+    font: 500 19px/1.3 var(--letra-titulos);
+    text-align: right;
+  }
+}
+
+.lienzo {
+  position: relative;
+  display: flex;
+  border-radius: 6px;
+  touch-action: pan-y;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 4px;
+  }
+}
+
+.guia {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--color-borde-fuerte);
+}
+
+.tenue {
+  border-color: var(--color-borde);
+}
+
+.hueco {
+  position: relative;
+  flex: 1;
+
+  // Una columna muy ancha con pocas barras quedaría como un bloque.
+  .barra {
+    position: absolute;
+    right: 1px;
+    left: 1px;
+    max-width: 44px;
+    min-height: 2px;
+    margin: 0 auto;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-primario);
+    transform-origin: bottom;
+    animation: crece 420ms var(--curva) backwards;
+    animation-delay: calc(var(--i) * 12ms);
+  }
+
+  .abajo {
+    border-radius: 0 0 4px 4px;
+    transform-origin: top;
+  }
+
+  .barata {
+    background: var(--precio-barata);
+  }
+
+  .normal,
+  .suave {
+    background: var(--precio-normal);
+  }
+
+  .cara {
+    background: var(--precio-cara);
+  }
+
+  &.elegida {
+    border-radius: 6px;
+    background: var(--color-relleno);
+
+    .barra {
+      outline: 2px solid var(--color-primario-oscuro);
+      outline-offset: 0;
+    }
+  }
+}
+
+.ejes {
+  display: flex;
+  margin-top: 6px;
+  color: var(--color-suave);
+  font-size: 11.5px;
+
+  // El rótulo puede ser más ancho que su barra.
+  > span {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    width: 0;
+    white-space: nowrap;
+  }
+}
+
+details {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--color-primario);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px 0;
+  border-top: 1px solid var(--color-borde);
+  font-weight: 400;
+  text-align: left;
+}
+
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes crece {
+  from {
+    transform: scaleY(0);
+  }
+}

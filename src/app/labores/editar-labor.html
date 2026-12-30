@@ -64,6 +64,37 @@
         <mat-error>Revisa el coste.</mat-error>
       </mat-form-field>
     </div>
+    @if (formulario.controls.tipo.value === 'riego') {
+      <div class="pareja">
+        <mat-form-field appearance="outline">
+          <mat-label>Empezó a las</mat-label>
+          <input matInput type="time" formControlName="hora" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Agua (m³)</mat-label>
+          <input matInput type="number" inputmode="decimal" step="any" formControlName="agua_m3" />
+          <mat-error>Revisa el agua.</mat-error>
+        </mat-form-field>
+      </div>
+      <p class="ayuda">
+        El coste es la luz de la bomba: se calcula solo con la hora, las horas y el precio de ese
+        día.
+        @if (!ajustes.valor().caudal_m3h) {
+          Para calcular también el agua, pon cuánta saca la bomba en Más, Ajustes.
+        }
+      </p>
+    }
+    @if (maquinas().length) {
+      <mat-form-field appearance="outline">
+        <mat-label>Máquina</mat-label>
+        <mat-select formControlName="maquina_id">
+          <mat-option [value]="null">Ninguna</mat-option>
+          @for (m of maquinas(); track m.id) {
+            <mat-option [value]="m.id">{{ m.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
     <mat-form-field appearance="outline">
       <mat-label>Nota</mat-label>
       <textarea matInput formControlName="nota" rows="4"></textarea>

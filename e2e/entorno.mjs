@@ -12,7 +12,11 @@ const USUARIOS = {
   'luis@prueba.test': { id: '00000000-0000-4000-8000-00000000000b', nombre: 'Luis' },
 };
 const CLAVE = 'clave-de-prueba';
+const TABLAS = `recintos zonas avisos_config tareas tareas_hechas labores fotos ajustes maquinas
+  mantenimientos articulos pozo_lecturas contador_lecturas riegos_programados movimientos cosechas
+  lluvia tratamientos stock_movimientos podas`.split(/\s+/);
 export const datos = {
+  ...Object.fromEntries(TABLAS.map((t) => [t, new Map()])),
   parcelas: [{ id: PARCELA, nombre: 'Prueba' }],
   perfiles: Object.values(USUARIOS),
   miembros: Object.values(USUARIOS).map((u) => ({
@@ -20,13 +24,6 @@ export const datos = {
     usuario_id: u.id,
     rol: 'propietario',
   })),
-  recintos: new Map(),
-  zonas: new Map(),
-  avisos_config: new Map(),
-  tareas: new Map(),
-  tareas_hechas: new Map(),
-  labores: new Map(),
-  fotos: new Map(),
 };
 export const archivos = new Map();
 /** Móviles dados de alta en los avisos (dirección → usuario) y funciones pedidas al servidor. */
@@ -62,6 +59,22 @@ function prevision() {
       wind_gusts_10m_max: [20, 18, 35, 12, 22, 39, 25],
     },
   };
+}
+/** Sube diez céntimos por MWh cada hora: la primera es la más barata y la última, la más cara. */
+const precios = () => ({
+  PVPC: [...Array(24).keys()].map((h) => ({
+    Hora: `${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}`,
+    PCB: `${100 + h * 10},50`,
+  })),
+});
+
+/** Llueven 2 mm el día 10 de cada mes. */
+function lluviaPasada(url) {
+  const p = new URL(url).searchParams;
+  const time = [];
+  for (let d = Date.parse(p.get('start_date')); d <= Date.parse(p.get('end_date')); d += 86_400_000)
+    time.push(new Date(d).toISOString().slice(0, 10));
+  return { daily: { time, precipitation_sum: time.map((d) => (d.endsWith('-10') ? 2 : 0)) } };
 }
 const CORS = { 'access-control-allow-origin': '*' };
 // Cuadrado de unos 100 × 100 m en mitad de La Mancha.
@@ -174,6 +187,14 @@ export async function movil(email) {
       ? r.abort('internetdisconnected')
       : r.fulfill({ json: prevision(), headers: CORS }),
   );
+  await contexto.route('https://api.esios.ree.es/**', (r) =>
+    estado.sinRed ? r.abort('internetdisconnected') : r.fulfill({ json: precios(), headers: CORS }),
+  );
+  await contexto.route('https://archive-api.open-meteo.com/**', (r) =>
+    estado.sinRed
+      ? r.abort('internetdisconnected')
+      : r.fulfill({ json: lluviaPasada(r.request().url()), headers: CORS }),
+  );
   const p = await contexto.newPage();
   p.setDefaultTimeout(15000);
   const errores = [];
@@ -201,6 +222,85 @@ export async function movil(email) {
 /** Pulsa un botón de la pregunta que sale por encima. */
 export const responder = (p, boton) =>
   p.getByRole('dialog').getByRole('button', { name: boton, exact: true }).click();
+
+/** Guarda una imagen de la pantalla si se ha pedido con CAPTURAS. */
+export async function captura(p, nombre) {
+  if (!process.env.CAPTURAS) return;
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png`, fullPage: true });
+}
+
+const quieta = (p) => p.waitForFunction(() => !document.documentElement.dataset.transicion);
+
+/** Elige una opción de un desplegable. */
+export async function elegir(p, campo, opcion) {
+  const c = p.getByRole('combobox', { name: new RegExp(`^${campo}`) });
+  await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await quieta(p);
+  await c.click({ force: true });
+  await p.getByRole('option', { name: opcion }).click();
+  await p.getByRole('listbox').waitFor({ state: 'detached' });
+}
+
+/** Abre una pantalla desde la sección Más. */
+export async function abrir(p, nombre) {
+  await quieta(p);
+  await p.getByRole('navigation').getByRole('link', { name: 'Más' }).click();
+  await p.getByRole('heading', { name: 'Más', exact: true }).waitFor();
+  await quieta(p);
+  await p.getByRole('link', { name: new RegExp(`^${nombre}`) }).click();
+  await p.getByRole('heading', { name: nombre, level: 1 }).waitFor();
+  await quieta(p);
+}
+
+/** Rellena, guarda y espera a que lo confirme. */
+export async function guardar(p, campos = {}) {
+  for (const [campo, valor] of Object.entries(campos))
+    await p.getByLabel(campo, { exact: true }).fill(valor);
+  await p.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await p.getByRole('heading', { level: 1 }).first().waitFor();
+  await quieta(p);
+}
+
+/** Fecha de hoy más unos días, AAAA-MM-DD. */
+export function dia(mas = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + mas);
+  const dos = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+
+/** Da de alta una zona en el servidor simulado. */
+export function crearZona(cambios) {
+  const zona = {
+    parcela_id: PARCELA,
+    tipo: 'nogales',
+    superficie_m2: 5000,
+    geometria: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-3.2, 39.2],
+          [-3.199, 39.2],
+          [-3.199, 39.201],
+          [-3.2, 39.2],
+        ],
+      ],
+    },
+    cultivo: 'Nogal',
+    variedad: '',
+    arboles: 100,
+    marco: '',
+    ano_plantacion: null,
+    nota: '',
+    creado_en: new Date().toISOString(),
+    modificado_en: new Date().toISOString(),
+    borrado_en: null,
+    ...cambios,
+  };
+  datos.zonas.set(zona.id, zona);
+  datos.recintos.set(zona.id, { ...zona, referencia: null });
+}
 
 export const visible = (localizador) => localizador.waitFor({ timeout: 15000 });
 

@@ -1,18 +1,13 @@
-import { BdLocal, type Labor, type Registro, type Tabla } from './bd-local';
+import { TABLAS, BdLocal, type Labor, type Registro, type Tabla } from './bd-local';
 import { Rechazo } from './remoto';
 import { descartarRechazados, sincronizar } from './sincronizar';
 
 /** Servidor de mentira con las mismas reglas: la hora la pone él y gana el último que llega. */
 class Servidor {
-  tablas: Record<Tabla, Map<string, Registro>> = {
-    recintos: new Map(),
-    zonas: new Map(),
-    labores: new Map(),
-    fotos: new Map(),
-    avisos_config: new Map(),
-    tareas: new Map(),
-    tareas_hechas: new Map(),
-  };
+  tablas = Object.fromEntries(TABLAS.map((t) => [t, new Map()])) as Record<
+    Tabla,
+    Map<string, Registro>
+  >;
   archivos = new Set<string>();
   reloj = Date.parse('2026-12-30T10:00:00Z');
   antesDeResponder?: () => Promise<void> | void;

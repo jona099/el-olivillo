@@ -1,0 +1,80 @@
+<div class="titulo">
+  <a mat-icon-button routerLink="/cuaderno" aria-label="Volver">
+    <mat-icon svgIcon="volver" />
+  </a>
+  <h1>{{ original() ? 'Corregir tratamiento' : 'Tratamiento' }}</h1>
+  @if (borrador() && parcela.puedeEditar()) {
+    <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar tratamiento">
+      <mat-icon svgIcon="borrar" />
+    </button>
+  }
+</div>
+
+@if (noExiste()) {
+  <app-vacio class="entra" icono="cuaderno" titulo="Este tratamiento ya no existe." />
+} @else if (cargando()) {
+  <app-esqueleto [filas]="6" />
+} @else if (cerrado()) {
+  @let t = cerrado()!;
+  <p class="pildoras">
+    <span class="pildora">{{ estado() }}</span>
+  </p>
+  <dl class="tarjeta entra">
+    @for (f of ficha(); track f[0]) {
+      <div>
+        <dt>{{ f[0] }}</dt>
+        <dd>{{ f[1] }}</dd>
+      </div>
+    }
+  </dl>
+  @if (t.rectifica_id) {
+    <p><a [routerLink]="['/cuaderno', t.rectifica_id]">Ver el tratamiento que corrige</a></p>
+  }
+  @if (correccion(); as c) {
+    <p>
+      <a [routerLink]="['/cuaderno', c.id]">
+        {{ c.confirmado_en ? 'Ver la corrección' : 'Terminar la corrección empezada' }}
+      </a>
+    </p>
+  }
+  @if (estado() === 'Vigente') {
+    <section class="tarjeta entra" style="--i: 1">
+      <h2>¿Ha funcionado?</h2>
+      <div class="segmentos">
+        @for (e of eficacias; track e[0]) {
+          <button
+            type="button"
+            [disabled]="!parcela.puedeEditar()"
+            [attr.aria-pressed]="t.eficacia === e[0]"
+            (click)="ponerEficacia(e[0])"
+          >
+            {{ e[1] }}
+          </button>
+        }
+      </div>
+    </section>
+    @if (parcela.puedeEditar() && !correccion()) {
+      <div class="acciones">
+        <a mat-stroked-button routerLink="/cuaderno/nuevo" [queryParams]="{ rectifica: t.id }">
+          Rectificar
+        </a>
+        <button mat-button type="button" (click)="anular()">Anular</button>
+      </div>
+    }
+  }
+} @else if (grupo()) {
+  @if (original(); as o) {
+    <p class="apagado">
+      Corrige el del {{ fechaCorta(o.fecha) }}. El anterior seguirá en el cuaderno como rectificado.
+    </p>
+  }
+  <form [formGroup]="grupo()!" (ngSubmit)="guardar(true)">
+    <app-campos [campos]="campos()" [grupo]="grupo()!" />
+    @if (parcela.puedeEditar()) {
+      <button mat-flat-button type="submit" [appOcupado]="guardando()">Confirmar</button>
+      <button mat-stroked-button type="button" [disabled]="guardando()" (click)="guardar(false)">
+        Guardar sin confirmar
+      </button>
+    }
+  </form>
+}

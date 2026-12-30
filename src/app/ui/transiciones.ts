@@ -10,8 +10,15 @@ function ruta(s: ActivatedRouteSnapshot): string {
 
 /** Las secciones de la barra están en el primer plano; lo demás se abre encima. */
 export function profundidad(camino: string): number {
-  if (['', 'tareas', 'plano', 'tiempo', 'entrar'].includes(camino)) return 0;
-  return /^(zonas|cuenta)/.test(camino) ? 1 : 2;
+  if (['', 'tareas', 'plano', 'tiempo', 'mas', 'entrar'].includes(camino)) return 0;
+  if (/^(zonas|cuenta)/.test(camino)) return 1;
+  // Dentro de Más: la pantalla, lo que se abre desde ella y los formularios.
+  if (/^(ficha|cuaderno\/)/.test(camino)) return 3;
+  return /^(agua|luz|cuentas|cosecha|lluvia|inventario|maquinas|cuaderno|poda|comparar|exportar)$/.test(
+    camino,
+  )
+    ? 1
+    : 2;
 }
 
 /** Elige hacia dónde se mueve la pantalla: la animación está en styles.scss. */

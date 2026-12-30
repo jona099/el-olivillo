@@ -12,16 +12,12 @@ Fecha: 30/12/2026. Datos externos comprobados ese día, salvo donde se indica.
 | Datos locales | IndexedDB con Dexie                                     | Guarda datos y fotos en el móvil                                   |
 | Backend       | Supabase: Postgres, Auth, Storage, Edge Functions, Cron | Pedido por ti                                                      |
 | Mapa          | Leaflet + Geoman (dibujo de polígonos)                  | Libre y sin clave de API                                           |
-| Exportación   | ExcelJS y pdfmake, cargados solo al exportar            | Funcionan en el propio móvil, también sin red                      |
+| Exportación   | write-excel-file y jsPDF, cargados solo al exportar     | Funcionan en el propio móvil, también sin red                      |
 | Publicación   | GitHub Actions → GitHub Pages                           | Pedido por ti                                                      |
 
 ### Integraciones
 
-- **Luz.** No he encontrado API en preciokilovatio.com, y su aviso legal limita el scraping y la reproducción sistemática. La web cita como origen a Red Eléctrica, que sí tiene **API pública y sin clave** (`apidatos.ree.es`). Devuelve el PVPC hora a hora y admite llamadas desde el navegador. Usaremos esa y pondremos un enlace a preciokilovatio.com.
-  - El precio de mañana se publica hacia las 20:15.
-  - La API no declara la unidad. Por los valores es €/MWh; se divide entre 1000 y se contrasta con la web en la fase 5.
-  - Vuestro peaje es **2.0TD** y la distribuidora, **UFD**. El 2.0TD fija los tramos (punta 10-14 h y 18-22 h; llano 8-10 h, 14-18 h y 22-24 h; valle 0-8 h, fines de semana y festivos nacionales), pero no el precio. Este depende de la comercializadora: si el contrato es PVPC se usa la API; si es de mercado libre, se configuran sus precios por tramo.
-  - Opcional: consumo real por horas desde Datadis, la plataforma de las distribuidoras. Pide usuario y contraseña del titular, así que se valorará en la fase 5; importar su descarga sería la vía más simple.
+- **Luz.** Contrato PVPC con peaje **2.0TD** (distribuidora UFD). Los precios salen del archivo público de Red Eléctrica en e·sios (`api.esios.ree.es/archives/70`), sin clave y accesible desde el navegador. Vienen en €/MWh y sin impuestos; el del día siguiente se publica hacia las 20:15. De preciokilovatio.com solo se toma la idea de la gráfica: su aviso legal limita copiar sus datos.
 - **Mapa.** El Catastro (WMS y WFS) y la ortofoto PNOA del IGN responden sin clave. Con la referencia catastral se intentará importar el contorno exacto en lugar de calcarlo de una imagen.
   - Google Maps queda como referencia visual o enlace "abrir en Google Maps". Integrarlo como fondo exige clave y cuenta de facturación, y sus condiciones restringen guardar los mapas para uso sin red.
 - **Tiempo.** Open-Meteo: gratis para uso no comercial, hasta 10.000 llamadas al día, con atribución obligatoria.
@@ -48,13 +44,13 @@ Sin red también funcionan el plano (con una imagen guardada de la parcela), la 
 | Plano      | `zonas` (tipo, polígono GeoJSON, superficie, cultivo, variedad, nº de árboles, marco, año de plantación)                                |
 | Labores    | `labores` (tipo, zona, fecha, duración, nota, coste), `labor_detalle_tractor` (arado / rotavator / fumigadora, máquina, horas), `fotos` |
 | Tareas     | `tareas` (fecha, zona, regla de repetición), `tareas_hechas`                                                                            |
-| Agua       | `pozo_lecturas`, `contador_lecturas`, `riegos` (inicio, fin, zona), `riego_programado`                                                  |
-| Luz        | `precios_luz`, `tarifas`                                                                                                                |
-| Economía   | `movimientos` (gasto / ingreso, categoría), `cosechas` (campaña, zona, kilos, rendimiento graso, destino)                               |
-| Clima      | `lluvia` (día, mm, manual o estimada), `avisos_config`                                                                                  |
+| Agua       | `ajustes`, `pozo_lecturas`, `contador_lecturas`, `riegos_programados`; el riego hecho es una labor con hora, agua y coste               |
+| Luz        | Solo en el móvil: `precios`                                                                                                             |
+| Economía   | `movimientos`, `cosechas`; el coste de las labores y lo cobrado por la cosecha se suman solos                                           |
+| Clima      | `lluvia` (la apuntada), `avisos_config`; la estimada se guarda solo en el móvil                                                         |
 | Inventario | `articulos`, `stock_movimientos`, `maquinas`, `mantenimientos`                                                                          |
-| Cuaderno   | `tratamientos`, `aplicadores`, `productos_fito`                                                                                         |
-| Poda       | `poda_reglas`, `poda_plan`                                                                                                              |
+| Cuaderno   | `tratamientos`                                                                                                                          |
+| Poda       | `podas`                                                                                                                                 |
 | Avisos     | `push_suscripciones`, `notificaciones`                                                                                                  |
 
 - Todas llevan `parcela_id`, autor, fechas de creación y modificación, y marca de borrado.
@@ -172,8 +168,11 @@ Cada fase termina con la app publicada y utilizable. Tamaño relativo: S, M, L.
 - 2 usuarios, ambos con Android, creados por script en Supabase.
 - Peaje 2.0TD, distribuidora UFD. Castilla-La Mancha.
 
+- Pozo: se mide por los anillos de cemento a la vista. Contador en m³. Bomba de 1 CV. Contrato PVPC.
+
 **Pendiente**
 
-- Fase 5: categorías del pozo, unidad del contador, potencia de la bomba y si el contrato es PVPC o de mercado libre.
-- Fase 7: si aplicáis fitosanitarios de uso profesional.
-- Fase 8: cultivos y variedades.
+- Consumo real de la bomba (está puesto 0,98 kW) y caudal, en Más, Ajustes de la finca.
+- Si aplicáis fitosanitarios de uso profesional, y revisar los campos del cuaderno con la Junta.
+- Cultivos y variedades, y revisar los meses de poda propuestos.
+- Fase 9: prueba en los dos Android, copia automática y prueba de restauración. De momento, `npm run copia` guarda una copia en `privado/copias/`.

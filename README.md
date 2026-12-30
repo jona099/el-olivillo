@@ -19,6 +19,7 @@ Requiere la versión de Node indicada en `.nvmrc`.
 | `npm run build -- --base-href /el-olivillo/` y `npm run e2e` | Probar dos móviles con cortes de red (usa Edge o Chrome) |
 | `npm run crear-usuario`                                      | Dar de alta un usuario en Supabase                       |
 | `npm run crear-parcela`                                      | Crear la parcela y añadir a los usuarios                 |
+| `npm run copia`                                              | Guardar datos y fotos en `privado/copias/`               |
 
 Las tablas están en `supabase/migrations/`; se aplican con `npx supabase@latest db push --remote`.
 

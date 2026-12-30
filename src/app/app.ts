@@ -26,6 +26,13 @@ export class App {
     { ruta: '/tareas', nombre: 'Tareas', icono: 'tareas', dentro: /^\/tareas/ },
     { ruta: '/plano', nombre: 'Plano', icono: 'plano', dentro: /^\/(plano|zonas)/ },
     { ruta: '/tiempo', nombre: 'Tiempo', icono: 'sol-nubes', dentro: /^\/tiempo/ },
+    {
+      ruta: '/mas',
+      nombre: 'Más',
+      icono: 'mas',
+      dentro:
+        /^\/(mas|agua|luz|cuentas|cosecha|lluvia|inventario|maquinas|cuaderno|poda|comparar|exportar|ajustes|ficha)/,
+    },
   ];
   private readonly url = toSignal(
     this.router.events.pipe(

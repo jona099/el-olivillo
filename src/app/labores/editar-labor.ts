@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,6 +16,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
+import { map } from 'rxjs';
+import { costeRiego } from '../calculos/luz';
+import { AjustesFinca } from '../core/ajustes';
 import {
   APEROS,
   type Apero,
@@ -27,6 +31,7 @@ import { enVivo } from '../core/en-vivo';
 import { hoy } from '../core/fechas';
 import { comprimir } from '../core/imagen';
 import { ParcelaActiva } from '../core/parcela';
+import { Precios } from '../core/precios';
 import { Sesion } from '../core/sesion';
 import { Esqueleto } from '../ui/esqueleto';
 import { Interfaz } from '../ui/interfaz';
@@ -58,6 +63,12 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   readonly id = input<string>();
   /** Zona elegida de antemano al apuntar desde su ficha (?zona=). */
   readonly zona = input<string>();
+  /** Datos de un riego programado que se da por hecho. */
+  readonly tipo = input<TipoLabor>();
+  readonly fecha = input<string>();
+  readonly hora = input<string>();
+  readonly horas = input<string>();
+  readonly zona_id = input<string>();
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -84,14 +95,42 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   protected readonly guardando = signal(false);
   private quitadas: Foto[] = [];
 
+  private readonly precios = inject(Precios);
+  protected readonly ajustes = inject(AjustesFinca);
+  private readonly todasLasMaquinas = enVivo((bd) => bd.maquinas.toArray(), []);
+  protected readonly maquinas = computed(() =>
+    this.todasLasMaquinas().filter((m) => !m.borrado_en || m.id === this.labor()?.maquina_id),
+  );
+
   protected readonly formulario = new FormGroup({
     tipo: new FormControl<TipoLabor | null>(null, Validators.required),
     fecha: new FormControl(hoy(), { nonNullable: true, validators: Validators.required }),
     zona_id: new FormControl<string | null>(null),
     apero: new FormControl<Apero | null>(null),
     horas: new FormControl<number | null>(null, [Validators.min(0.02), Validators.max(1000)]),
+    hora: new FormControl<string | null>(null),
+    agua_m3: new FormControl<number | null>(null, [Validators.min(0), Validators.max(999_999)]),
+    maquina_id: new FormControl<string | null>(null),
     coste: new FormControl<number | null>(null, [Validators.min(0), Validators.max(9_999_999)]),
     nota: new FormControl('', { nonNullable: true, validators: Validators.maxLength(5000) }),
+  });
+
+  private readonly valores = toSignal(
+    this.formulario.valueChanges.pipe(map(() => this.formulario.getRawValue())),
+    { initialValue: this.formulario.getRawValue() },
+  );
+  /** Lo que saldría con la bomba y el caudal de los ajustes. */
+  protected readonly calculado = computed(() => {
+    const { fecha, hora, horas } = this.valores();
+    const { bomba_kw, caudal_m3h } = this.ajustes.valor();
+    const coste =
+      fecha && hora && horas
+        ? costeRiego(this.precios.porDia(), fecha, hora, horas * 60, bomba_kw)
+        : null;
+    return {
+      agua: caudal_m3h && horas ? Math.round(caudal_m3h * horas * 1000) / 1000 : null,
+      coste: coste === null ? null : Math.round(coste * 100) / 100,
+    };
   });
 
   constructor() {
@@ -100,12 +139,31 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
       if (this.parcela.puedeEditar()) this.formulario.enable();
       else this.formulario.disable();
     });
+    effect(() => {
+      const { tipo, fecha } = this.valores();
+      if (tipo === 'riego' && fecha && fecha <= hoy()) void this.precios.pedir(fecha);
+    });
+    // Mientras no se escriba a mano, el agua y el coste de un riego se calculan solos.
+    effect(() => {
+      const { agua, coste } = this.calculado();
+      if (this.labor() || this.valores().tipo !== 'riego') return;
+      const { agua_m3, coste: campo } = this.formulario.controls;
+      if (!agua_m3.dirty && agua_m3.value !== agua) agua_m3.setValue(agua);
+      if (!campo.dirty && campo.value !== coste) campo.setValue(coste);
+    });
   }
 
   async ngOnInit(): Promise<void> {
     const id = this.id();
     const bd = this.sesion.bd();
-    if (!id) this.formulario.patchValue({ zona_id: this.zona() ?? null });
+    if (!id)
+      this.formulario.patchValue({
+        zona_id: this.zona() ?? this.zona_id() ?? null,
+        tipo: this.tipo() ?? null,
+        fecha: this.fecha() ?? hoy(),
+        hora: this.hora() ?? null,
+        horas: this.horas() ? Number(this.horas()) : null,
+      });
     if (!id || !bd) return;
     const labor = await bd.labores.get(id);
     if (!labor || labor.borrado_en) {
@@ -120,6 +178,9 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
       apero: labor.apero ?? null,
       horas: labor.duracion_min ? Math.round((labor.duracion_min / 60) * 100) / 100 : null,
       coste: labor.coste ?? null,
+      hora: labor.hora ?? null,
+      agua_m3: labor.agua_m3 ?? null,
+      maquina_id: labor.maquina_id ?? null,
       nota: labor.nota,
     });
     this.fotos.set(
@@ -171,7 +232,8 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
     if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
     this.guardando.set(true);
     const ahora = new Date().toISOString();
-    const { tipo, fecha, zona_id, apero, horas, coste, nota } = this.formulario.getRawValue();
+    const { tipo, fecha, zona_id, apero, horas, coste, nota, hora, agua_m3, maquina_id } =
+      this.formulario.getRawValue();
     const labor: Labor = {
       ...(this.labor() ?? {
         id: crypto.randomUUID(),
@@ -186,6 +248,9 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
       duracion_min: horas ? Math.round(horas * 60) : null,
       coste: coste == null ? null : Math.round(coste * 100) / 100,
       nota: nota.trim(),
+      hora: tipo === 'riego' ? hora || null : null,
+      agua_m3: tipo === 'riego' ? agua_m3 : null,
+      maquina_id,
     };
     try {
       await bd.guardar(
@@ -210,9 +275,10 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
     }
   }
 
-  /** A la ficha de la zona si se vino de ella; si no, a la lista. */
+  /** A la ficha de la zona o al riego si se vino de ellos; si no, a la lista. */
   protected volver(): void {
     if (this.zona()) void this.router.navigate(['/zonas', this.zona()]);
+    else if (this.tipo() === 'riego') void this.router.navigateByUrl('/agua');
     else void this.router.navigateByUrl('/');
   }
 

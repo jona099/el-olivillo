@@ -46,6 +46,9 @@ export class EditarTarea implements OnInit, ConCambios {
   readonly id = input<string>();
   /** Zona elegida de antemano al crearla desde su ficha (?zona=). */
   readonly zona = input<string>();
+  /** Tarea propuesta desde otra pantalla, como la poda. */
+  readonly titulo = input<string>();
+  readonly fecha = input<string>();
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -111,7 +114,11 @@ export class EditarTarea implements OnInit, ConCambios {
   async ngOnInit(): Promise<void> {
     const id = this.id();
     if (!id) {
-      this.formulario.patchValue({ zona_id: this.zona() ?? null });
+      this.formulario.patchValue({
+        zona_id: this.zona() ?? null,
+        titulo: this.titulo() ?? '',
+        fecha: this.fecha() ?? hoy(),
+      });
       return;
     }
     const tarea = await this.sesion.bd()?.tareas.get(id);

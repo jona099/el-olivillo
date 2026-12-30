@@ -24,11 +24,12 @@ export function tituloLabor({ tipo, apero }: Labor): string {
     : NOMBRE_LABOR[tipo];
 }
 
-/** Duración, coste y nota, cada uno precedido de un punto. */
-export function detalleLabor({ duracion_min, coste, nota }: Labor): string {
+/** Duración, agua, coste y nota, cada uno precedido de un punto. */
+export function detalleLabor({ duracion_min, coste, nota, agua_m3 }: Labor): string {
   return [
     duracion_min &&
       `${(duracion_min / 60).toLocaleString('es-ES', { maximumFractionDigits: 2 })} h`,
+    agua_m3 && `${agua_m3.toLocaleString('es-ES', { maximumFractionDigits: 1 })} m³`,
     coste != null && coste.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),
     nota,
   ]

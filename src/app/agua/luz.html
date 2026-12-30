@@ -1,0 +1,125 @@
+<app-cabecera titulo="Precio de la luz" />
+@if (hoy(); as dia) {
+  @if (actual(); as a) {
+    <section class="resumen entra">
+      <p>{{ a.tramo }}</p>
+      <p class="precio">{{ kwh(a.precio) }}</p>
+      <p>
+        <strong>Hora {{ a.nivel }}.</strong>
+        @if (a.baratas === 0) {
+          Es la más barata de hoy.
+        } @else {
+          De las {{ dia.horas.length }} de hoy, hay {{ a.baratas }} más
+          {{ a.baratas === 1 ? 'barata' : 'baratas' }}.
+        }
+      </p>
+    </section>
+  }
+
+  <section class="tarjeta entra" style="--i: 1">
+    <div class="segmentos">
+      <button type="button" [attr.aria-pressed]="vista() === 'hoy'" (click)="vista.set('hoy')">
+        Hoy
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="vista() === 'manana'"
+        (click)="vista.set('manana')"
+      >
+        Mañana
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="vista() === 'proximas'"
+        (click)="vista.set('proximas')"
+      >
+        Próximas
+      </button>
+    </div>
+    @if (grafica().datos.length) {
+      <app-barras
+        titulo="Precio de la luz por horas"
+        [datos]="grafica().datos"
+        [inicial]="grafica().inicial"
+      />
+      <ul class="leyenda">
+        <li><span class="barata"></span>Las 8 baratas</li>
+        <li><span class="normal"></span>Normales</li>
+        <li><span class="cara"></span>Las 8 caras</li>
+      </ul>
+      @if (vista() !== 'proximas' && cifras(); as c) {
+        <div class="cifras">
+          <p>
+            <span>Más barata</span><strong>{{ numero(c.min.precio, 4) }}</strong
+            ><span>a las {{ horaTexto(c.min.hora) }}</span>
+          </p>
+          <p>
+            <span>Media</span><strong>{{ numero(c.media, 4) }}</strong
+            ><span>€/kWh</span>
+          </p>
+          <p>
+            <span>Más cara</span><strong>{{ numero(c.max.precio, 4) }}</strong
+            ><span>a las {{ horaTexto(c.max.hora) }}</span>
+          </p>
+        </div>
+      }
+    } @else {
+      <p class="apagado">Los precios de mañana salen sobre las 20:15.</p>
+    }
+    @if (comparacion(); as t) {
+      <p class="comparacion">{{ t }}</p>
+    }
+  </section>
+
+  <section class="tarjeta entra" style="--i: 2">
+    <h2>Cuándo regar</h2>
+    <p>¿Cuántas horas vas a tener la bomba en marcha?</p>
+    <div class="segmentos">
+      @for (h of duraciones; track h) {
+        <button
+          type="button"
+          [attr.aria-pressed]="horas() === h"
+          [attr.aria-label]="h === 1 ? '1 hora' : h + ' horas'"
+          (click)="horas.set(h)"
+        >
+          {{ h }}
+        </button>
+      }
+    </div>
+    @if (mejor(); as m) {
+      <p class="mejor">{{ m.cuando }}</p>
+      <p>
+        Costará unos {{ euros(m.coste) }}.
+        @if (m.ahora !== null) {
+          Si riegas ahora, {{ euros(m.ahora) }}.
+        }
+      </p>
+    } @else {
+      <p>No quedan tantas horas seguidas con precio publicado. Prueba con menos.</p>
+    }
+    <p class="apagado">
+      Con una bomba que gasta {{ numero(ajustes.valor().bomba_kw) }} kW.
+      <a routerLink="/ajustes">Cambiar</a>
+    </p>
+  </section>
+  <p class="apagado">
+    Precio regulado (PVPC) con tarifa 2.0TD en la península, sin impuestos. Datos de Red Eléctrica.
+  </p>
+} @else if (!precios.listos() || precios.cargando()) {
+  <app-esqueleto [filas]="5" />
+} @else {
+  <app-vacio
+    class="entra"
+    icono="luz"
+    titulo="No hay precios de hoy"
+    [texto]="
+      conexion.enLinea()
+        ? 'Red Eléctrica no responde. Se volverá a intentar cada minuto.'
+        : 'Se descargarán solos cuando haya cobertura.'
+    "
+  >
+    @if (conexion.enLinea()) {
+      <button mat-stroked-button type="button" (click)="reintentar()">Volver a intentarlo</button>
+    }
+  </app-vacio>
+}

@@ -1,0 +1,146 @@
+<app-cabecera titulo="Agua" />
+<div class="segmentos">
+  @for (
+    s of [
+      ['riegos', 'Riegos'],
+      ['pozo', 'Pozo'],
+      ['contador', 'Contador'],
+    ];
+    track s[0]
+  ) {
+    <button
+      type="button"
+      [attr.aria-pressed]="apartado() === s[0]"
+      routerLink="/agua"
+      [queryParams]="{ ver: s[0] === 'riegos' ? null : s[0] }"
+      [replaceUrl]="true"
+    >
+      {{ s[1] }}
+    </button>
+  }
+</div>
+
+@if (cargando()) {
+  <app-esqueleto [filas]="5" />
+} @else if (apartado() === 'pozo') {
+  @if (nivel(); as n) {
+    <section class="resumen entra">
+      <p>Pozo, {{ fechaCorta(n.fecha) }}</p>
+      <p class="grande">{{ numero(n.anillos, 1) }} {{ n.anillos === 1 ? 'anillo' : 'anillos' }}</p>
+      <p>
+        @if (n.bajo) {
+          <strong>El pozo está bajo.</strong>
+        }
+        {{ n.cambio }}
+      </p>
+    </section>
+  }
+  @if (parcela.puedeEditar()) {
+    <div class="acciones">
+      <a mat-flat-button routerLink="/ficha/pozo">Apuntar el nivel</a>
+      <a mat-stroked-button routerLink="/ajustes">Cuándo avisar</a>
+    </div>
+  }
+  @if (graficaPozo().length > 1) {
+    <section class="tarjeta entra" style="--i: 1">
+      <h2>Anillos a la vista</h2>
+      <p class="apagado">Cuantos más se ven, menos agua hay.</p>
+      <app-barras titulo="Anillos a la vista en cada medida" [datos]="graficaPozo()" />
+    </section>
+  }
+  @if (filasPozo().length) {
+    <app-filas [filas]="filasPozo()" />
+  } @else {
+    <app-vacio
+      class="entra"
+      icono="pozo"
+      titulo="Todavía no hay medidas del pozo."
+      texto="Cuenta los anillos de cemento que se ven por encima del agua."
+    />
+  }
+} @else if (apartado() === 'contador') {
+  @if (ultimaLectura(); as l) {
+    <section class="resumen entra">
+      <p>Contador, {{ fechaCorta(l.fecha) }}</p>
+      <p class="grande">{{ numero(l.lectura_m3, 3) }} m³</p>
+      @if (ultimoConsumo(); as c) {
+        @if (c.m3 !== null) {
+          <p>{{ numero(c.m3, 1) }} m³ gastados desde el {{ fechaCorta(c.desde) }}.</p>
+        }
+      }
+    </section>
+  }
+  @if (parcela.puedeEditar()) {
+    <div class="acciones">
+      <a mat-flat-button routerLink="/ficha/contador">Apuntar lectura</a>
+    </div>
+  }
+  @if (graficaContador().length) {
+    <section class="tarjeta entra" style="--i: 1">
+      <h2>Agua gastada cada mes</h2>
+      <app-barras titulo="Agua gastada cada mes" [datos]="graficaContador()" />
+      <p class="apagado">Lo gastado entre dos lecturas se reparte entre sus días.</p>
+    </section>
+  }
+  @if (filasContador().length) {
+    <app-filas [filas]="filasContador()" />
+  } @else {
+    <app-vacio
+      class="entra"
+      icono="contador"
+      titulo="Todavía no hay lecturas."
+      texto="Con dos ya se calcula cuánta agua se ha gastado."
+    />
+  }
+} @else {
+  @if (parcela.puedeEditar()) {
+    <div class="acciones">
+      <a mat-flat-button routerLink="/ficha/riego">Programar riego</a>
+      <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ tipo: 'riego' }">
+        Apuntar uno hecho
+      </a>
+      <a mat-stroked-button routerLink="/luz">Mejores horas</a>
+    </div>
+  }
+  @for (d of proximos(); track d.fecha) {
+    <section class="tarjeta dia entra" [style.--i]="$index">
+      <h2>{{ d.nombre }}</h2>
+      <ul>
+        @for (r of d.riegos; track r.clave) {
+          <li>
+            <span class="texto">
+              <strong>{{ r.texto }}</strong>
+              <span>{{ r.zona }}{{ r.detalle ? ' · ' + r.detalle : '' }}</span>
+            </span>
+            @if (r.hecho) {
+              <span class="hecho">Hecho</span>
+            } @else if (esHoy(d.fecha) && parcela.puedeEditar()) {
+              <a
+                mat-stroked-button
+                routerLink="/labores/nueva"
+                [queryParams]="r.apuntar"
+                [attr.aria-label]="'Apuntar hecho el riego de ' + r.zona + ' a las ' + r.hora"
+              >
+                Hecho
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @if (filasRiegos().length) {
+    @if (!proximos().length) {
+      <p class="apagado">No toca regar en los próximos 7 días.</p>
+    }
+    <h2>Programados</h2>
+    <app-filas [filas]="filasRiegos()" />
+  } @else {
+    <app-vacio
+      class="entra"
+      icono="riego"
+      titulo="No hay riegos programados."
+      texto="Elige los días y las horas, y verás lo que costará cada uno."
+    />
+  }
+}

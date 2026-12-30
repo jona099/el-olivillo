@@ -265,3 +265,70 @@ test('avisos: cada uno ve sus móviles y solo el servidor puede enviarlos', asyn
   assert.deepEqual((await programado()).destinos, []);
   await db.exec((await db.query('select orden from cron.trabajos')).rows[0].orden);
 });
+
+test('agua, cuentas, inventario y cuaderno: mismas reglas y datos coherentes', async () => {
+  const id = (n) => `30000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
+  const alta = {
+    ajustes: [P1, 'bomba_kw', '1'],
+    pozo_lecturas: [id(1), 'fecha, anillos', `current_date, 4.5`],
+    contador_lecturas: [id(2), 'fecha, lectura_m3', `current_date, 120.5`],
+    riegos_programados: [
+      id(3),
+      'dias, tramos',
+      `'{1,2,3,4,5,6,7}', '[{"desde":"22:00","hasta":"01:00"}]'`,
+    ],
+    movimientos: [id(4), 'tipo, fecha, importe, categoria', `'gasto', current_date, 20, 'gasoil'`],
+    cosechas: [id(5), 'fecha, producto, kilos', `current_date, 'Nuez', 300`],
+    lluvia: [id(6), 'fecha, mm', `current_date, 12`],
+    articulos: [id(7), 'nombre, tipo, unidad', `'Cobre', 'fitosanitario', 'kg'`],
+    maquinas: [id(8), 'nombre, tipo', `'Tractor', 'tractor'`],
+    mantenimientos: [
+      id(9),
+      'maquina_id, nombre, cada_meses, ultima_fecha',
+      `'${id(8)}', 'Aceite', 6, current_date - 400`,
+    ],
+    tratamientos: [
+      id(10),
+      'fecha, superficie_ha, cultivo, plaga, articulo_id, producto, dosis, dosis_unidad, aplicador',
+      `current_date, 1, 'Nogal', 'Bacteriosis', '${id(7)}', 'Cobre', 2, 'kg/ha', 'Ana'`,
+    ],
+    stock_movimientos: [
+      id(11),
+      'articulo_id, fecha, cantidad, tratamiento_id',
+      `'${id(7)}', current_date, -2, '${id(10)}'`,
+    ],
+    podas: [id(12), 'nombre, mes_inicio, mes_fin', `'Nogales', 11, 1`],
+  };
+  for (const [tabla, [clave, columnas, valores]] of Object.entries(alta)) {
+    const insertar = (parcela) =>
+      `insert into ${tabla} (id, parcela_id, ${columnas}) values ('${clave}', '${parcela}', ${valores})`;
+    await assert.rejects(como(LUIS, insertar(P1)), /row-level security/, tabla);
+    await assert.rejects(como(EXTRA, insertar(P1)), /row-level security|constraint/, tabla);
+    await assert.rejects(como(null, `select * from ${tabla}`, 'anon'), /permission denied/, tabla);
+    await como(ANA, insertar(P1));
+    assert.equal((await como(LUIS, `select * from ${tabla}`)).length, 1, tabla);
+    assert.equal((await como(EXTRA, `select * from ${tabla}`)).length, 0, tabla);
+    await assert.rejects(como(ANA, `delete from ${tabla}`), /permission denied/, tabla);
+  }
+
+  for (const mal of [
+    `update riegos_programados set tramos = '[{"desde":"25:00","hasta":"01:00"}]'`,
+    `update riegos_programados set tramos = '{}'`,
+    `update riegos_programados set dias = '{8}'`,
+    `update riegos_programados set dias = '{}'`,
+    `update labores set hora = '9:00'`,
+  ])
+    await assert.rejects(como(ANA, mal), /constraint/, mal);
+
+  // Confirmado, solo admite la eficacia; repetir el mismo envío no falla.
+  await como(ANA, `update tratamientos set confirmado_en = '2026-12-30T10:00:00Z'`);
+  await como(ANA, `update tratamientos set confirmado_en = '2026-12-30T10:00:00Z'`);
+  await como(ANA, `update tratamientos set eficacia = 'buena'`);
+  for (const cambio of [`dosis = 3`, `confirmado_en = null`, `borrado_en = now()`])
+    await assert.rejects(como(ANA, `update tratamientos set ${cambio}`), /rectificarlo/, cambio);
+
+  const [{ r }] = (await db.query(`select privado.pendiente_de_hoy('${P1}', current_date) r`)).rows;
+  const titulos = r.map((x) => x.titulo);
+  assert.ok(titulos.includes('Regar la finca (22:00 a 01:00)'), titulos.join());
+  assert.ok(titulos.includes('Aceite de Tractor'), titulos.join());
+});

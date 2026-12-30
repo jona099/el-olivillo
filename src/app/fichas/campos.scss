@@ -1,0 +1,69 @@
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+mat-slide-toggle {
+  min-height: 48px;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+
+  button {
+    aspect-ratio: 1;
+    max-height: 48px;
+    padding: 0;
+    border: 1px solid var(--color-borde-fuerte);
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    font: 600 15px var(--letra);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-primario);
+      background: var(--color-primario);
+      color: var(--color-sobre-primario);
+    }
+  }
+}
+
+.tramo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+
+  mat-form-field {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.error {
+  margin: 8px 0;
+  color: var(--color-acento);
+  font-size: 13px;
+}
+
+mat-hint {
+  padding-bottom: 10px;
+  line-height: 1.35;
+}

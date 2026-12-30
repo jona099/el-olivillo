@@ -39,7 +39,8 @@
               "@fontsource/lora/latin-500.css",
               "src/styles.scss"
             ],
-            "allowedCommonJsDependencies": ["leaflet", "@geoman-io/leaflet-geoman-free"]
+            "allowedCommonJsDependencies": ["leaflet", "@geoman-io/leaflet-geoman-free"],
+            "externalDependencies": ["canvg", "html2canvas", "dompurify"]
           },
           "configurations": {
             "production": {

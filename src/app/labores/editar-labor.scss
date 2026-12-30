@@ -4,6 +4,12 @@
   gap: 12px;
 }
 
+.ayuda {
+  margin: 0 0 10px;
+  color: var(--color-suave);
+  font-size: 13.5px;
+}
+
 .fotos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

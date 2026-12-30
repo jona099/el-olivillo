@@ -1,0 +1,36 @@
+.pildoras {
+  margin-bottom: 12px;
+}
+
+dl {
+  div {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 12px;
+    padding: 9px 0;
+
+    + div {
+      border-top: 1px solid var(--color-borde);
+    }
+  }
+
+  dt {
+    color: var(--color-suave);
+    font-size: 14px;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+p a {
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+.segmentos {
+  margin-bottom: 0;
+}
