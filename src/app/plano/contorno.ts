@@ -94,6 +94,9 @@ import { Sesion } from '../core/sesion';
     .titulo h1 {
       margin: 0;
     }
+    form {
+      margin-top: 16px;
+    }
     h2 {
       font: var(--mat-sys-title-large);
       margin: 32px 0 8px;

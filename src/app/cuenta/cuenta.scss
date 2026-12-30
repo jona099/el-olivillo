@@ -10,7 +10,14 @@
 }
 
 section {
-  margin-top: 32px;
+  margin-top: 16px;
+  padding: 20px 16px;
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+section form {
+  padding: 0;
 }
 
 h2 {

@@ -13,7 +13,9 @@
           "/*.css",
           "/*.js",
           "/**/*.woff2",
-          "/media/*.png"
+          "/media/*.png",
+          "/icons/logo.svg",
+          "/icons/logo-simple.svg"
         ]
       }
     },

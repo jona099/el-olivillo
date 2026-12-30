@@ -10,6 +10,7 @@ import { Sesion } from '../core/sesion';
   selector: 'app-acceso',
   imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
+    <img src="icons/logo.svg" width="176" height="176" alt="" />
     <form [formGroup]="formulario" (ngSubmit)="entrar()">
       <h1>Entrar</h1>
       <mat-form-field appearance="outline">
@@ -33,7 +34,11 @@ import { Sesion } from '../core/sesion';
   styles: `
     form {
       max-width: 400px;
-      margin: 24px auto;
+      margin: 0 auto;
+    }
+    img {
+      display: block;
+      margin: 0 auto 20px;
     }
   `,
 })

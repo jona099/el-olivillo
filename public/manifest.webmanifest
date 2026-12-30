@@ -6,25 +6,19 @@
   "start_url": "./",
   "icons": [
     {
-      "src": "icons/icon-192x192.png",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icons/icon-512x512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512x512.png",
+      "src": "icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -32,6 +26,6 @@
   ],
   "lang": "es",
   "description": "Gestión de la parcela",
-  "theme_color": "#4c662b",
-  "background_color": "#f9faef"
+  "theme_color": "#4B5430",
+  "background_color": "#EFF0E8"
 }

@@ -53,6 +53,9 @@ import { NOMBRE_LABOR } from './tipos';
       display: block;
       padding-bottom: 80px;
     }
+    mat-nav-list {
+      --mat-list-list-item-trailing-supporting-text-color: var(--color-acento);
+    }
     .anadir {
       position: fixed;
       right: max(16px, env(safe-area-inset-right));

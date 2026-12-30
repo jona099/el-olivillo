@@ -5,16 +5,30 @@ mat-toolbar {
   box-sizing: content-box;
   width: auto;
   padding-top: env(safe-area-inset-top);
-  --mat-toolbar-container-background-color: var(--mat-sys-primary-container);
-  --mat-toolbar-container-text-color: var(--mat-sys-on-primary-container);
+  --mat-toolbar-container-background-color: var(--color-primario);
+  --mat-toolbar-container-text-color: var(--color-sobre-primario);
+}
+
+// El logo es oliva y no se recolorea: sobre la cabecera oliva va en un cuadro blanco.
+.logo {
+  box-sizing: border-box;
+  flex: none;
+  margin-right: 12px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--color-superficie);
 }
 
 .nombre {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
+// En móviles estrechos el estado largo pasa a dos líneas en vez de salirse.
 .estado {
   --mat-button-text-label-text-color: currentColor;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
 }
 
 main {
@@ -30,7 +44,7 @@ nav {
   display: flex;
   justify-content: center;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--mat-sys-surface-container);
+  background: var(--color-superficie);
 
   a {
     display: flex;
@@ -45,7 +59,7 @@ nav {
   }
 
   .activa {
-    color: var(--mat-sys-primary);
+    color: var(--color-primario);
     font-weight: 500;
   }
 }

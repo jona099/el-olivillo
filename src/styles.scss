@@ -1,9 +1,20 @@
 @use '@angular/material' as mat;
 @use './theme-colors' as oliva;
 
+// Identidad visual. Son los únicos colores de la interfaz; los del mapa están en zonas/tipos.ts.
+:root {
+  --color-primario: #4b5430;
+  --color-primario-oscuro: #3a4226;
+  --color-acento: #a0633f;
+  --color-fondo: #eff0e8;
+  --color-superficie: #ffffff;
+  --color-sobre-primario: #f6f6f0;
+}
+
 html {
   height: 100%;
-  color-scheme: light dark;
+  // La paleta es solo clara: sin esto, un móvil en modo oscuro mezclaría colores ajenos.
+  color-scheme: light;
   @include mat.theme(
     (
       color: (
@@ -14,13 +25,50 @@ html {
       density: 0,
     )
   );
+  // Angular Material toma de aquí todos sus colores.
+  @include mat.theme-overrides(
+    (
+      primary: var(--color-primario),
+      on-primary: var(--color-sobre-primario),
+      primary-container: var(--color-primario),
+      on-primary-container: var(--color-sobre-primario),
+      secondary: var(--color-primario),
+      on-secondary: var(--color-sobre-primario),
+      secondary-container: color-mix(in srgb, var(--color-primario) 14%, var(--color-superficie)),
+      on-secondary-container: var(--color-primario-oscuro),
+      tertiary: var(--color-acento),
+      on-tertiary: var(--color-superficie),
+      error: var(--color-acento),
+      on-error: var(--color-superficie),
+      background: var(--color-fondo),
+      on-background: var(--color-primario-oscuro),
+      surface: var(--color-fondo),
+      on-surface: var(--color-primario-oscuro),
+      on-surface-variant: color-mix(
+          in srgb,
+          var(--color-primario-oscuro) 80%,
+          var(--color-superficie)
+        ),
+      surface-container-lowest: var(--color-superficie),
+      surface-container-low: var(--color-superficie),
+      surface-container: var(--color-superficie),
+      surface-container-high: var(--color-superficie),
+      surface-container-highest: var(--color-superficie),
+      outline: color-mix(in srgb, var(--color-primario-oscuro) 65%, var(--color-superficie)),
+      outline-variant: color-mix(in srgb, var(--color-primario-oscuro) 20%, var(--color-superficie)),
+      inverse-surface: var(--color-primario-oscuro),
+      inverse-on-surface: var(--color-sobre-primario),
+      inverse-primary: var(--color-sobre-primario),
+      level3: 0 1px 4px color-mix(in srgb, var(--color-primario-oscuro) 30%, transparent),
+    )
+  );
 }
 
 body {
   margin: 0;
   min-height: 100%;
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background-color: var(--color-fondo);
+  color: var(--color-primario-oscuro);
   font: var(--mat-sys-body-large);
 }
 
@@ -35,8 +83,30 @@ form {
   gap: 12px;
 }
 
+form,
+mat-list:has(*),
+mat-nav-list:has(*) {
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+form {
+  padding: 20px 16px;
+}
+
+// Pulsado.
+.mat-mdc-unelevated-button:active {
+  --mat-button-filled-container-color: var(--color-primario-oscuro);
+}
+
+.mat-mdc-fab:active,
+.mat-mdc-mini-fab:active {
+  --mat-fab-container-color: var(--color-primario-oscuro);
+  --mat-fab-small-container-color: var(--color-primario-oscuro);
+}
+
 .error {
-  color: var(--mat-sys-error);
+  color: var(--color-acento);
 }
 
 // Nombres sobre el mapa: Leaflet los crea fuera de los componentes.

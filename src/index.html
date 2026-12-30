@@ -6,13 +6,25 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Gestión de la parcela: zonas, labores, agua y cosecha" />
-    <meta name="theme-color" content="#4c662b" />
-    <link rel="icon" type="image/svg+xml" href="icons/icono.svg" />
-    <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <meta name="theme-color" content="#4B5430" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      /* Pantalla de carga: se ve antes de que lleguen los estilos de la app. */
+      .carga {
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        height: 100dvh;
+        background: #eff0e8;
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="carga"><img src="icons/logo.svg" width="200" height="200" alt="" /></div>
+    </app-root>
     <noscript>Activa JavaScript para usar esta aplicación.</noscript>
   </body>
 </html>
