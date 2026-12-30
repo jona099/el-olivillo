@@ -1,0 +1,24 @@
+mat-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: content-box;
+  width: auto;
+  padding-top: env(safe-area-inset-top);
+  --mat-toolbar-container-background-color: var(--mat-sys-primary-container);
+  --mat-toolbar-container-text-color: var(--mat-sys-on-primary-container);
+}
+
+.nombre {
+  flex: 1;
+}
+
+.estado {
+  --mat-button-text-label-text-color: currentColor;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+}

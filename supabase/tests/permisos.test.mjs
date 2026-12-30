@@ -1,0 +1,132 @@
+// Aplica las migraciones en un Postgres en memoria y comprueba quién puede ver y tocar qué.
+import { PGlite } from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { before, test } from 'node:test';
+
+const ANA = '00000000-0000-4000-8000-00000000000a';
+const LUIS = '00000000-0000-4000-8000-00000000000b';
+const EXTRA = '00000000-0000-4000-8000-00000000000c';
+const P1 = '10000000-0000-4000-8000-000000000001';
+const P2 = '10000000-0000-4000-8000-000000000002';
+const L1 = '20000000-0000-4000-8000-000000000001';
+const db = new PGlite();
+
+/** Ejecuta una consulta como la haría la API con la sesión de ese usuario. */
+async function como(usuario, sql, rol = 'authenticated') {
+  return db.transaction(async (tx) => {
+    await tx.query(`select set_config('prueba.uid', $1, true)`, [usuario ?? '']);
+    await tx.exec(`set local role ${rol}`);
+    return (await tx.query(sql)).rows;
+  });
+}
+const labor = (id, parcela, extra = '') =>
+  `insert into labores (id, parcela_id, tipo, fecha, nota) values ('${id}', '${parcela}', 'riego', '2026-12-30', 'n1') ${extra}`;
+
+before(async () => {
+  // Lo mínimo que Supabase trae ya creado.
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create schema storage;
+    grant usage on schema auth, storage, public to anon, authenticated, service_role;
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+    create function auth.uid() returns uuid language sql stable
+      as $$ select nullif(current_setting('prueba.uid', true), '')::uuid $$;
+    create table storage.buckets (id text primary key, name text, public boolean,
+      file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text);
+    alter table storage.objects enable row level security;
+    grant all on storage.objects to anon, authenticated;
+    create function storage.foldername(name text) returns text[] language sql
+      as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+    insert into auth.users values ('${ANA}', '{"nombre":"Ana"}');
+  `);
+  const carpeta = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(carpeta).sort())
+    await db.exec(readFileSync(new URL(f, carpeta), 'utf8'));
+  await db.exec(`
+    insert into auth.users values ('${LUIS}', '{"nombre":"Luis"}'), ('${EXTRA}', '{}');
+    insert into parcelas (id, nombre) values ('${P1}', 'Una'), ('${P2}', 'Otra');
+    insert into miembros values ('${P1}', '${ANA}', 'propietario'), ('${P1}', '${LUIS}', 'lectura'),
+      ('${P2}', '${EXTRA}', 'propietario');
+  `);
+  await como(ANA, labor(L1, P1));
+});
+
+test('crea perfiles para usuarios antiguos y nuevos', async () => {
+  const { rows } = await db.query('select nombre from perfiles order by id');
+  assert.deepEqual(
+    rows.map((r) => r.nombre),
+    ['Ana', 'Luis', 'Sin nombre'],
+  );
+});
+
+test('los miembros ven la labor; un extraño y un anónimo, no', async () => {
+  assert.equal((await como(ANA, 'select * from labores')).length, 1);
+  assert.equal((await como(LUIS, 'select * from labores')).length, 1);
+  for (const t of ['labores', 'fotos', 'historial', 'miembros', 'parcelas', 'perfiles']) {
+    const filas = await como(EXTRA, `select * from ${t}`);
+    assert.ok(!JSON.stringify(filas).includes(P1), t);
+    assert.ok(!JSON.stringify(filas).includes(ANA), t);
+    await assert.rejects(como(null, `select * from ${t}`, 'anon'), /permission denied/, t);
+  }
+});
+
+test('un extraño y el rol de lectura no pueden escribir', async () => {
+  const otra = '20000000-0000-4000-8000-000000000009';
+  await assert.rejects(como(EXTRA, labor(otra, P1)), /row-level security/);
+  await assert.rejects(como(LUIS, labor(otra, P1)), /row-level security/);
+  for (const u of [EXTRA, LUIS])
+    assert.equal((await como(u, `update labores set nota = 'x' returning id`)).length, 0);
+  await assert.rejects(
+    como(EXTRA, labor(L1, P2, `on conflict (id) do update set nota = 'robada'`)),
+    /row-level security/,
+  );
+});
+
+test('nadie se añade a una parcela ni borra filas desde la app', async () => {
+  await assert.rejects(
+    como(EXTRA, `insert into miembros values ('${P1}', '${EXTRA}', 'propietario')`),
+    /permission denied/,
+  );
+  await assert.rejects(como(LUIS, `update miembros set rol = 'propietario'`), /permission denied/);
+  await assert.rejects(como(ANA, 'delete from labores'), /permission denied/);
+});
+
+test('reenviar no duplica, guarda la versión anterior y respeta autor y parcela', async () => {
+  const [antes] = await como(ANA, 'select * from labores');
+  await como(
+    ANA,
+    `insert into labores (id, parcela_id, tipo, fecha, nota, creado_por) values
+    ('${L1}', '${P1}', 'riego', '2026-12-30', 'n2', '${EXTRA}')
+    on conflict (id) do update set nota = excluded.nota, creado_por = excluded.creado_por`,
+  );
+  const filas = await como(ANA, 'select * from labores');
+  assert.equal(filas.length, 1);
+  assert.equal(filas[0].nota, 'n2');
+  assert.equal(filas[0].creado_por, ANA);
+  assert.ok(filas[0].modificado_en > antes.modificado_en);
+  const [h] = await como(ANA, 'select * from historial');
+  assert.equal(h.anterior.nota, 'n1');
+  await assert.rejects(como(ANA, `update labores set parcela_id = '${P2}'`), /cambiar de parcela/);
+});
+
+test('una foto no puede colgar de una labor de otra parcela', async () => {
+  await assert.rejects(
+    como(
+      EXTRA,
+      `insert into fotos (id, parcela_id, labor_id) values (gen_random_uuid(), '${P2}', '${L1}')`,
+    ),
+    /foreign key/,
+  );
+});
+
+test('los archivos siguen los mismos permisos', async () => {
+  const subir = (u, ruta) =>
+    como(u, `insert into storage.objects (bucket_id, name) values ('fotos', '${ruta}')`);
+  await subir(ANA, `${P1}/a.jpg`);
+  await assert.rejects(subir(LUIS, `${P1}/b.jpg`), /row-level security/);
+  await assert.rejects(subir(EXTRA, `${P1}/c.jpg`), /row-level security/);
+  assert.equal((await como(LUIS, 'select * from storage.objects')).length, 1);
+  assert.equal((await como(EXTRA, 'select * from storage.objects')).length, 0);
+});

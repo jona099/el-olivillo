@@ -1,0 +1,82 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { RouterLink } from '@angular/router';
+import { enVivo } from '../core/en-vivo';
+import { ParcelaActiva } from '../core/parcela';
+import { Sincronizacion } from '../core/sincronizacion';
+import { NOMBRE_LABOR } from './tipos';
+
+@Component({
+  selector: 'app-labores',
+  imports: [DatePipe, RouterLink, MatListModule, MatIconModule, MatButtonModule],
+  template: `
+    <h1>Labores</h1>
+    @if (labores(); as lista) {
+      @if (!parcela.parcela()) {
+        <p>
+          @if (sincronizacion.ultimaVez()) {
+            Tu usuario todavía no está en ninguna parcela.
+          } @else {
+            Descargando los datos de la parcela…
+          }
+        </p>
+      } @else if (!lista.length) {
+        <p>Todavía no hay labores apuntadas.</p>
+      }
+      <mat-nav-list>
+        @for (l of lista; track l.id) {
+          <a mat-list-item [routerLink]="['/labores', l.id]">
+            <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
+            <span matListItemTitle>{{ nombres[l.tipo] }}</span>
+            <span matListItemLine>
+              {{ l.fecha | date: 'd MMM y' }}{{ l.nota ? ' · ' + l.nota : '' }}
+            </span>
+            @if (l.fotos) {
+              <span matListItemMeta>{{ l.fotos === 1 ? '1 foto' : l.fotos + ' fotos' }}</span>
+            }
+          </a>
+        }
+      </mat-nav-list>
+    }
+    @if (parcela.puedeEditar()) {
+      <a mat-fab extended class="anadir" routerLink="/labores/nueva">
+        <mat-icon svgIcon="anadir" aria-hidden="true" />
+        Apuntar
+      </a>
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+      padding-bottom: 80px;
+    }
+    .anadir {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  `,
+})
+export class Labores {
+  protected readonly parcela = inject(ParcelaActiva);
+  protected readonly sincronizacion = inject(Sincronizacion);
+  protected readonly nombres = NOMBRE_LABOR;
+  private readonly fotos = enVivo((bd) => bd.fotos.filter((f) => !f.borrado_en).toArray(), []);
+  private readonly todas = enVivo(
+    (bd) =>
+      bd.labores
+        .orderBy('fecha')
+        .reverse()
+        .filter((l) => !l.borrado_en)
+        .toArray(),
+    undefined,
+  );
+  protected readonly labores = computed(() => {
+    const cuenta = new Map<string, number>();
+    for (const f of this.fotos()) cuenta.set(f.labor_id, (cuenta.get(f.labor_id) ?? 0) + 1);
+    return this.todas()?.map((l) => ({ ...l, fotos: cuenta.get(l.id) ?? 0 }));
+  });
+}

@@ -1,0 +1,81 @@
+<div class="titulo">
+  <a mat-icon-button routerLink="/" aria-label="Volver">
+    <mat-icon svgIcon="volver" />
+  </a>
+  <h1>{{ id() ? 'Labor' : 'Apuntar labor' }}</h1>
+  @if (labor() && parcela.puedeEditar()) {
+    <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar labor">
+      <mat-icon svgIcon="borrar" />
+    </button>
+  }
+</div>
+
+@if (noExiste()) {
+  <p>Esta labor ya no existe.</p>
+} @else {
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo</mat-label>
+      <mat-select formControlName="tipo">
+        @for (t of tipos; track t) {
+          <mat-option [value]="t">{{ nombres[t] }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Elige el tipo de labor.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Fecha</mat-label>
+      <input matInput type="date" formControlName="fecha" />
+      <mat-error>Elige la fecha.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Nota</mat-label>
+      <textarea matInput formControlName="nota" rows="4"></textarea>
+      <mat-error>La nota es demasiado larga.</mat-error>
+    </mat-form-field>
+
+    @if (fotos().length || nuevas().length) {
+      <div class="fotos">
+        @for (f of fotos(); track f.id) {
+          <div class="foto">
+            <app-foto [foto]="f" />
+            @if (parcela.puedeEditar()) {
+              <button mat-mini-fab type="button" (click)="quitar(f)" aria-label="Quitar foto">
+                <mat-icon svgIcon="quitar" />
+              </button>
+            }
+          </div>
+        }
+        @for (n of nuevas(); track n.id) {
+          <div class="foto">
+            <img [src]="n.url" alt="Foto nueva" />
+            <button mat-mini-fab type="button" (click)="quitarNueva(n.id)" aria-label="Quitar foto">
+              <mat-icon svgIcon="quitar" />
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (parcela.puedeEditar()) {
+      <input
+        #archivos
+        hidden
+        type="file"
+        accept="image/*"
+        multiple
+        (change)="anadirFotos(archivos)"
+      />
+      <button mat-stroked-button type="button" [disabled]="preparando()" (click)="archivos.click()">
+        <mat-icon svgIcon="camara" aria-hidden="true" />
+        {{ preparando() ? 'Preparando…' : 'Añadir fotos' }}
+      </button>
+      <button mat-flat-button type="submit" [disabled]="preparando() || guardando()">
+        Guardar
+      </button>
+    }
+    @if (labor(); as l) {
+      <p class="autor">Apuntada por {{ parcela.nombreDe(l.creado_por) }}</p>
+    }
+  </form>
+}

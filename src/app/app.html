@@ -1,0 +1,14 @@
+<mat-toolbar>
+  <span class="nombre">El Olivillo</span>
+  @if (sesion.usuario()) {
+    <span role="status">
+      <a mat-button routerLink="/cuenta" class="estado">
+        <mat-icon [svgIcon]="sincronizacion.estado().icono" aria-hidden="true" />
+        {{ sincronizacion.estado().texto }}
+      </a>
+    </span>
+  }
+</mat-toolbar>
+<main>
+  <router-outlet />
+</main>

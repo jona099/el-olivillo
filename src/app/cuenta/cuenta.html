@@ -1,0 +1,80 @@
+<div class="titulo">
+  <a mat-icon-button routerLink="/" aria-label="Volver">
+    <mat-icon svgIcon="volver" />
+  </a>
+  <h1>Cuenta</h1>
+</div>
+<p>
+  {{ parcela.nombreDe(undefined) }}<br />
+  {{ sesion.usuario()?.email }}
+  @if (parcela.parcela(); as p) {
+    <br />Parcela: {{ p.nombre }}
+  }
+</p>
+
+<section>
+  <h2>Sincronización</h2>
+  <p role="status">
+    {{ sincronizacion.estado().texto }}.
+    @if (sincronizacion.ultimaVez(); as cuando) {
+      Última vez a las {{ cuando | date: 'H:mm' }}.
+    }
+  </p>
+  <button mat-stroked-button type="button" (click)="sincronizacion.ahora()">
+    Sincronizar ahora
+  </button>
+  @if (sincronizacion.rechazados().length; as n) {
+    <p class="error">
+      El servidor no ha aceptado {{ n === 1 ? '1 cambio' : n + ' cambios' }}:
+      {{ sincronizacion.rechazados()[0].error }}
+    </p>
+    <div class="acciones">
+      <button mat-stroked-button type="button" (click)="sincronizacion.reintentarRechazados()">
+        Reintentar
+      </button>
+      @if (confirmarDescarte()) {
+        <button mat-flat-button type="button" (click)="descartar()">Sí, perder esos cambios</button>
+      } @else {
+        <button mat-button type="button" (click)="confirmarDescarte.set(true)">Descartar</button>
+      }
+    </div>
+  }
+</section>
+
+<section>
+  <h2>Cambiar contraseña</h2>
+  <form [formGroup]="formulario" (ngSubmit)="cambiarClave()">
+    <input hidden type="email" autocomplete="username" [value]="sesion.usuario()?.email" readonly />
+    <mat-form-field appearance="outline">
+      <mat-label>Contraseña actual</mat-label>
+      <input matInput type="password" formControlName="vieja" autocomplete="current-password" />
+      <mat-error>Escribe tu contraseña actual.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Contraseña nueva</mat-label>
+      <input matInput type="password" formControlName="nueva" autocomplete="new-password" />
+      <mat-hint>Mínimo 10 caracteres</mat-hint>
+      <mat-error>Mínimo 10 caracteres.</mat-error>
+    </mat-form-field>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <button mat-stroked-button type="submit" [disabled]="enviando()">Cambiar contraseña</button>
+  </form>
+</section>
+
+<section>
+  <h2>Cerrar sesión</h2>
+  <p>Se borran los datos guardados en este móvil. Lo sincronizado no se pierde.</p>
+  @if (confirmarSalida()) {
+    <p class="error" role="alert">
+      Hay cambios sin subir. Si sales ahora, se pierden para siempre.
+    </p>
+    <div class="acciones">
+      <button mat-flat-button type="button" (click)="confirmarSalida.set(false)">Quedarme</button>
+      <button mat-button type="button" (click)="salir()">Salir y perderlos</button>
+    </div>
+  } @else {
+    <button mat-stroked-button type="button" (click)="salir()">Cerrar sesión</button>
+  }
+</section>
