@@ -9,6 +9,8 @@ class Servidor {
     zonas: new Map(),
     labores: new Map(),
     fotos: new Map(),
+    tareas: new Map(),
+    tareas_hechas: new Map(),
   };
   archivos = new Set<string>();
   reloj = Date.parse('2026-12-30T10:00:00Z');

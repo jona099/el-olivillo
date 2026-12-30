@@ -1,0 +1,112 @@
+<div class="titulo">
+  <button mat-icon-button type="button" (click)="volver()" aria-label="Volver">
+    <mat-icon svgIcon="volver" />
+  </button>
+  <h1>{{ id() ? 'Tarea' : 'Nueva tarea' }}</h1>
+  @if (tarea() && parcela.puedeEditar()) {
+    <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar tarea">
+      <mat-icon svgIcon="borrar" />
+    </button>
+  }
+</div>
+
+@if (noExiste()) {
+  <p>Esta tarea ya no existe.</p>
+} @else {
+  @if (tarea()?.hecha_en; as fecha) {
+    <p>Hecha el {{ fecha | date: 'd MMM y' }}.</p>
+    @if (parcela.puedeEditar()) {
+      <button mat-stroked-button type="button" class="reabrir" (click)="reabrir()">
+        Volver a dejarla pendiente
+      </button>
+    }
+  }
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-form-field appearance="outline">
+      <mat-label>Qué hay que hacer</mat-label>
+      <input matInput formControlName="titulo" />
+      <mat-error>Escríbelo en 200 letras como mucho.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Próxima fecha</mat-label>
+      <input matInput type="date" formControlName="fecha" />
+      <mat-error>Elige la fecha.</mat-error>
+    </mat-form-field>
+    @if (zonas().length) {
+      <mat-form-field appearance="outline">
+        <mat-label>Zona</mat-label>
+        <mat-select formControlName="zona_id">
+          <mat-option [value]="null">Toda la finca</mat-option>
+          @for (z of zonas(); track z.id) {
+            <mat-option [value]="z.id">{{ z.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>Al completarla, apuntar labor</mat-label>
+      <mat-select formControlName="tipo">
+        <mat-option [value]="null">Ninguna</mat-option>
+        @for (t of tipos; track t) {
+          <mat-option [value]="t">{{ nombres[t] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-slide-toggle formControlName="repite" (change)="alCambiarRepite()">
+      Se repite
+    </mat-slide-toggle>
+    @if (formulario.controls.repite.value) {
+      <div class="repeticion">
+        <mat-form-field appearance="outline">
+          <mat-label>Cada</mat-label>
+          <input matInput type="number" inputmode="numeric" formControlName="cada" />
+          <mat-error>De 1 a 1000.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Periodo</mat-label>
+          <mat-select formControlName="unidad">
+            @for (u of unidades; track u) {
+              <mat-option [value]="u">{{ nombreUnidad[u] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Contando desde</mat-label>
+        <mat-select formControlName="desde">
+          <mat-option value="prevista">La fecha prevista</mat-option>
+          <mat-option value="hecha">El día en que se hace</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nota</mat-label>
+      <textarea matInput formControlName="nota" rows="3"></textarea>
+      <mat-error>La nota es demasiado larga.</mat-error>
+    </mat-form-field>
+    @if (parcela.puedeEditar()) {
+      <button mat-flat-button type="submit" [disabled]="guardando()">Guardar</button>
+    }
+  </form>
+
+  @if (hechas().length) {
+    <h2>Veces hecha</h2>
+    <mat-nav-list>
+      @for (h of hechas(); track h.id) {
+        @if (h.labor) {
+          <a mat-list-item [routerLink]="['/labores', h.labor]">
+            <span matListItemTitle>{{ h.fecha | date: 'd MMM y' }}</span>
+            <span matListItemLine>Ver la labor · {{ parcela.nombreDe(h.creado_por) }}</span>
+          </a>
+        } @else {
+          <mat-list-item>
+            <span matListItemTitle>{{ h.fecha | date: 'd MMM y' }}</span>
+            <span matListItemLine>{{ parcela.nombreDe(h.creado_por) }}</span>
+          </mat-list-item>
+        }
+      }
+    </mat-nav-list>
+  }
+}

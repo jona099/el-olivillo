@@ -1,0 +1,30 @@
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px -12px;
+
+  h1 {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.reabrir {
+  margin-bottom: 16px;
+}
+
+mat-slide-toggle {
+  margin: 4px 0 12px;
+}
+
+.repeticion {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 12px;
+}
+
+h2 {
+  margin: 24px 0 12px;
+  font: var(--mat-sys-title-large);
+}

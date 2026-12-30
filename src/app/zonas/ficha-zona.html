@@ -25,6 +25,26 @@
 
   @if (id()) {
     <section>
+      <h2>Tareas pendientes</h2>
+      @if (parcela.puedeEditar()) {
+        <a mat-stroked-button routerLink="/tareas/nueva" [queryParams]="{ zona: id() }">
+          Nueva tarea aquí
+        </a>
+      }
+      <mat-nav-list>
+        @for (t of tareas(); track t.id) {
+          <a mat-list-item [routerLink]="['/tareas', t.id]" [queryParams]="{ zona: id() }">
+            <span matListItemTitle>{{ t.titulo }}</span>
+            <span matListItemLine>
+              {{ t.fecha | date: 'd MMM y' }}{{ t.repetir_cada ? ' · ' + repeticion(t) : '' }}
+            </span>
+          </a>
+        } @empty {
+          <p>No hay tareas pendientes en esta zona.</p>
+        }
+      </mat-nav-list>
+    </section>
+    <section>
       <h2>Historial</h2>
       @if (parcela.puedeEditar()) {
         <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
@@ -35,10 +55,8 @@
         @for (l of labores(); track l.id) {
           <a mat-list-item [routerLink]="['/labores', l.id]" [queryParams]="{ zona: id() }">
             <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
-            <span matListItemTitle>{{ nombreLabor[l.tipo] }}</span>
-            <span matListItemLine>
-              {{ l.fecha | date: 'd MMM y' }}{{ l.nota ? ' · ' + l.nota : '' }}
-            </span>
+            <span matListItemTitle>{{ titulo(l) }}</span>
+            <span matListItemLine> {{ l.fecha | date: 'd MMM y' }}{{ detalle(l) }} </span>
           </a>
         } @empty {
           <p>Todavía no hay labores en esta zona.</p>

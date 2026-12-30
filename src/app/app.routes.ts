@@ -5,6 +5,7 @@ import { Sesion } from './core/sesion';
 const conSesion = () => !!inject(Sesion).usuario() || inject(Router).parseUrl('/entrar');
 const sinSesion = () => !inject(Sesion).usuario() || inject(Router).parseUrl('/');
 const editarLabor = () => import('./labores/editar-labor').then((m) => m.EditarLabor);
+const editarTarea = () => import('./tareas/editar-tarea').then((m) => m.EditarTarea);
 const fichaZona = () => import('./zonas/ficha-zona').then((m) => m.FichaZona);
 
 export const routes: Routes = [
@@ -24,6 +25,9 @@ export const routes: Routes = [
       },
       { path: 'labores/nueva', loadComponent: editarLabor },
       { path: 'labores/:id', loadComponent: editarLabor },
+      { path: 'tareas', loadComponent: () => import('./tareas/tareas').then((m) => m.Tareas) },
+      { path: 'tareas/nueva', loadComponent: editarTarea },
+      { path: 'tareas/:id', loadComponent: editarTarea },
       { path: 'plano', loadComponent: () => import('./plano/plano').then((m) => m.Plano) },
       {
         path: 'plano/contorno',

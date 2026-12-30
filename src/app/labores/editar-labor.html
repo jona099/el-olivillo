@@ -23,6 +23,17 @@
       </mat-select>
       <mat-error>Elige el tipo de labor.</mat-error>
     </mat-form-field>
+    @if (formulario.controls.tipo.value === 'tractor') {
+      <mat-form-field appearance="outline">
+        <mat-label>Apero</mat-label>
+        <mat-select formControlName="apero">
+          <mat-option [value]="null">Sin indicar</mat-option>
+          @for (a of aperos; track a) {
+            <mat-option [value]="a">{{ nombreApero[a] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
     <mat-form-field appearance="outline">
       <mat-label>Fecha</mat-label>
       <input matInput type="date" formControlName="fecha" />
@@ -39,6 +50,18 @@
         </mat-select>
       </mat-form-field>
     }
+    <div class="pareja">
+      <mat-form-field appearance="outline">
+        <mat-label>Horas</mat-label>
+        <input matInput type="number" inputmode="decimal" step="any" formControlName="horas" />
+        <mat-error>Revisa las horas.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Coste (€)</mat-label>
+        <input matInput type="number" inputmode="decimal" step="any" formControlName="coste" />
+        <mat-error>Revisa el coste.</mat-error>
+      </mat-form-field>
+    </div>
     <mat-form-field appearance="outline">
       <mat-label>Nota</mat-label>
       <textarea matInput formControlName="nota" rows="4"></textarea>

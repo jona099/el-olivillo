@@ -3,6 +3,7 @@ import {
   type OnDestroy,
   type OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -15,19 +16,21 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
-import { type Foto, type Labor, TIPOS_LABOR, type TipoLabor } from '../core/bd-local';
+import {
+  APEROS,
+  type Apero,
+  type Foto,
+  type Labor,
+  TIPOS_LABOR,
+  type TipoLabor,
+} from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
+import { hoy } from '../core/fechas';
 import { comprimir } from '../core/imagen';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { FotoLabor } from './foto';
-import { NOMBRE_LABOR } from './tipos';
-
-function hoy(): string {
-  const d = new Date();
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
-}
+import { NOMBRE_APERO, NOMBRE_LABOR } from './tipos';
 
 @Component({
   selector: 'app-editar-labor',
@@ -55,6 +58,8 @@ export class EditarLabor implements OnInit, OnDestroy {
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly tipos = TIPOS_LABOR;
   protected readonly nombres = NOMBRE_LABOR;
+  protected readonly aperos = APEROS;
+  protected readonly nombreApero = NOMBRE_APERO;
 
   private readonly todasLasZonas = enVivo((bd) => bd.zonas.toArray(), []);
   /** Las borradas solo aparecen si la labor ya era de una de ellas. */
@@ -75,8 +80,19 @@ export class EditarLabor implements OnInit, OnDestroy {
     tipo: new FormControl<TipoLabor | null>(null, Validators.required),
     fecha: new FormControl(hoy(), { nonNullable: true, validators: Validators.required }),
     zona_id: new FormControl<string | null>(null),
+    apero: new FormControl<Apero | null>(null),
+    horas: new FormControl<number | null>(null, [Validators.min(0.02), Validators.max(1000)]),
+    coste: new FormControl<number | null>(null, [Validators.min(0), Validators.max(9_999_999)]),
     nota: new FormControl('', { nonNullable: true, validators: Validators.maxLength(5000) }),
   });
+
+  constructor() {
+    // El permiso se lee de la base local y puede llegar después de abrir la pantalla.
+    effect(() => {
+      if (this.parcela.puedeEditar()) this.formulario.enable();
+      else this.formulario.disable();
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     const id = this.id();
@@ -93,9 +109,11 @@ export class EditarLabor implements OnInit, OnDestroy {
       tipo: labor.tipo,
       fecha: labor.fecha,
       zona_id: labor.zona_id ?? null,
+      apero: labor.apero ?? null,
+      horas: labor.duracion_min ? Math.round((labor.duracion_min / 60) * 100) / 100 : null,
+      coste: labor.coste ?? null,
       nota: labor.nota,
     });
-    if (!this.parcela.puedeEditar()) this.formulario.disable();
     this.fotos.set(
       (await bd.fotos.where('labor_id').equals(id).toArray()).filter((f) => !f.borrado_en),
     );
@@ -138,7 +156,7 @@ export class EditarLabor implements OnInit, OnDestroy {
     if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
     this.guardando.set(true);
     const ahora = new Date().toISOString();
-    const { tipo, fecha, zona_id, nota } = this.formulario.getRawValue();
+    const { tipo, fecha, zona_id, apero, horas, coste, nota } = this.formulario.getRawValue();
     const labor: Labor = {
       ...(this.labor() ?? {
         id: crypto.randomUUID(),
@@ -149,6 +167,9 @@ export class EditarLabor implements OnInit, OnDestroy {
       tipo: tipo!,
       fecha,
       zona_id,
+      apero: tipo === 'tractor' ? apero : null,
+      duracion_min: horas ? Math.round(horas * 60) : null,
+      coste: coste == null ? null : Math.round(coste * 100) / 100,
       nota: nota.trim(),
     };
     try {

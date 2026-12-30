@@ -1,5 +1,5 @@
 import { DatePipe, Location } from '@angular/common';
-import { Component, type OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, type OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,10 +11,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { type Forma, TIPOS_ZONA, type TipoZona, type Zona } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
+import { textoRepeticion } from '../core/fechas';
 import { textoSuperficie } from '../core/geometria';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
-import { NOMBRE_LABOR } from '../labores/tipos';
+import { detalleLabor, tituloLabor } from '../labores/tipos';
 import { TIPO_ZONA } from './tipos';
 
 const texto = (maximo: number) =>
@@ -46,7 +47,9 @@ export class FichaZona implements OnInit {
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly tipos = TIPOS_ZONA;
   protected readonly tipo = TIPO_ZONA;
-  protected readonly nombreLabor = NOMBRE_LABOR;
+  protected readonly titulo = tituloLabor;
+  protected readonly detalle = detalleLabor;
+  protected readonly repeticion = textoRepeticion;
   protected readonly textoSuperficie = textoSuperficie;
 
   /** Forma dibujada en el plano, que llega con la navegación. */
@@ -69,6 +72,10 @@ export class FichaZona implements OnInit {
   );
   protected readonly labores = computed(() =>
     this.todasLasLabores().filter((l) => l.zona_id === this.id() && !l.borrado_en),
+  );
+  private readonly todasLasTareas = enVivo((bd) => bd.tareas.orderBy('fecha').toArray(), []);
+  protected readonly tareas = computed(() =>
+    this.todasLasTareas().filter((t) => t.zona_id === this.id() && !t.borrado_en && !t.hecha_en),
   );
   protected readonly guardando = signal(false);
 
@@ -94,6 +101,14 @@ export class FichaZona implements OnInit {
     nota: texto(5000),
   });
 
+  constructor() {
+    // El permiso se lee de la base local y puede llegar después de abrir la pantalla.
+    effect(() => {
+      if (this.parcela.puedeEditar()) this.formulario.enable();
+      else this.formulario.disable();
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     const id = this.id();
     if (!id) {
@@ -102,7 +117,6 @@ export class FichaZona implements OnInit {
     }
     const zona = await this.sesion.bd()?.zonas.get(id);
     if (zona) this.formulario.patchValue(zona);
-    if (!this.parcela.puedeEditar()) this.formulario.disable();
   }
 
   protected async guardar(): Promise<void> {

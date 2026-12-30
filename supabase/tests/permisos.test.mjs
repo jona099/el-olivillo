@@ -159,3 +159,26 @@ test('recintos y zonas siguen las mismas reglas', async () => {
   await como(ANA, `update labores set zona_id = '${Z1}'`);
   await assert.rejects(como(ANA, `update labores set zona_id = '${Z2}'`), /foreign key/);
 });
+
+test('las tareas siguen las mismas reglas', async () => {
+  const T1 = '40000000-0000-4000-8000-000000000001';
+  const tarea = (id, parcela, cada = '3', unidad = `'meses'`) =>
+    `insert into tareas (id, parcela_id, titulo, fecha, inicio, repetir_cada, repetir_unidad)
+     values (${id}, '${parcela}', 'Desbrozar', '2027-01-15', '2027-01-15', ${cada}, ${unidad})`;
+  const hecha = (parcela, id = T1) =>
+    `insert into tareas_hechas (id, parcela_id, tarea_id, prevista, fecha, labor_id)
+     values (gen_random_uuid(), '${parcela}', '${id}', '2027-01-15', '2027-01-16', null)`;
+  await como(ANA, tarea(`'${T1}'`, P1));
+  await como(ANA, hecha(P1));
+  await assert.rejects(como(ANA, tarea('gen_random_uuid()', P1, 'null')), /check constraint/);
+  await assert.rejects(como(EXTRA, hecha(P2)), /foreign key/);
+  for (const t of ['tareas', 'tareas_hechas']) {
+    assert.equal((await como(LUIS, `select * from ${t}`)).length, 1);
+    assert.equal((await como(EXTRA, `select * from ${t}`)).length, 0);
+    assert.equal((await como(LUIS, `update ${t} set fecha = now() returning id`)).length, 0);
+    await assert.rejects(como(null, `select * from ${t}`, 'anon'), /permission denied/);
+    await assert.rejects(como(ANA, `delete from ${t}`), /permission denied/);
+  }
+  await assert.rejects(como(LUIS, hecha(P1)), /row-level security/);
+  await assert.rejects(como(LUIS, tarea('gen_random_uuid()', P1)), /row-level security/);
+});

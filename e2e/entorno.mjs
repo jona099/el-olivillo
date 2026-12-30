@@ -22,6 +22,8 @@ export const datos = {
   })),
   recintos: new Map(),
   zonas: new Map(),
+  tareas: new Map(),
+  tareas_hechas: new Map(),
   labores: new Map(),
   fotos: new Map(),
 };

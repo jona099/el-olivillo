@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { enVivo } from '../core/en-vivo';
 import { ParcelaActiva } from '../core/parcela';
 import { Sincronizacion } from '../core/sincronizacion';
-import { NOMBRE_LABOR } from './tipos';
+import { detalleLabor, tituloLabor } from './tipos';
 
 @Component({
   selector: 'app-labores',
@@ -30,10 +30,8 @@ import { NOMBRE_LABOR } from './tipos';
         @for (l of lista; track l.id) {
           <a mat-list-item [routerLink]="['/labores', l.id]">
             <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
-            <span matListItemTitle>{{ nombres[l.tipo] }}{{ l.zona ? ' en ' + l.zona : '' }}</span>
-            <span matListItemLine>
-              {{ l.fecha | date: 'd MMM y' }}{{ l.nota ? ' · ' + l.nota : '' }}
-            </span>
+            <span matListItemTitle>{{ titulo(l) }}{{ l.zona ? ' en ' + l.zona : '' }}</span>
+            <span matListItemLine> {{ l.fecha | date: 'd MMM y' }}{{ detalle(l) }} </span>
             @if (l.fotos) {
               <span matListItemMeta>{{ l.fotos === 1 ? '1 foto' : l.fotos + ' fotos' }}</span>
             }
@@ -66,7 +64,8 @@ import { NOMBRE_LABOR } from './tipos';
 export class Labores {
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly sincronizacion = inject(Sincronizacion);
-  protected readonly nombres = NOMBRE_LABOR;
+  protected readonly titulo = tituloLabor;
+  protected readonly detalle = detalleLabor;
   private readonly fotos = enVivo((bd) => bd.fotos.filter((f) => !f.borrado_en).toArray(), []);
   private readonly zonas = enVivo((bd) => bd.zonas.toArray(), []);
   private readonly todas = enVivo(

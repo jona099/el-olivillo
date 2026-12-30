@@ -28,6 +28,40 @@ export interface Labor extends Registro {
   fecha: string;
   nota: string;
   zona_id?: string | null;
+  /** Solo en las de tractor. */
+  apero?: Apero | null;
+  duracion_min?: number | null;
+  coste?: number | null;
+}
+
+export const APEROS = ['arado', 'rotavator', 'fumigadora', 'desbrozadora', 'otro'] as const;
+export type Apero = (typeof APEROS)[number];
+
+export const UNIDADES = ['dias', 'semanas', 'meses', 'anos'] as const;
+export type Unidad = (typeof UNIDADES)[number];
+
+export interface Tarea extends Registro {
+  titulo: string;
+  /** Si tiene tipo, al completarla se apunta una labor de ese tipo. */
+  tipo: TipoLabor | null;
+  zona_id: string | null;
+  /** Próxima vez que toca. */
+  fecha: string;
+  /** Primera vez, desde la que se cuentan las repeticiones. */
+  inicio: string;
+  repetir_cada: number | null;
+  repetir_unidad: Unidad | null;
+  repetir_desde: 'prevista' | 'hecha';
+  nota: string;
+  /** Solo en las que no se repiten. */
+  hecha_en: string | null;
+}
+
+export interface TareaHecha extends Registro {
+  tarea_id: string;
+  prevista: string;
+  fecha: string;
+  labor_id: string | null;
 }
 
 export type Forma = Polygon | MultiPolygon;
@@ -86,9 +120,9 @@ export interface Perfil {
 }
 
 /** Tablas que se editan en el móvil, en el orden en que deben subir (unas dependen de otras). */
-export const TABLAS = ['recintos', 'zonas', 'labores', 'fotos'] as const;
+export const TABLAS = ['recintos', 'zonas', 'tareas', 'labores', 'fotos', 'tareas_hechas'] as const;
 export type Tabla = (typeof TABLAS)[number];
-export type Fila = Recinto | Zona | Labor | Foto;
+export type Fila = Recinto | Zona | Tarea | Labor | Foto | TareaHecha;
 
 /** Tablas que solo se leen; se descargan enteras. */
 export const TABLAS_LECTURA = ['parcelas', 'miembros', 'perfiles'] as const;
@@ -108,6 +142,8 @@ export interface Pendiente {
 export class BdLocal extends Dexie {
   recintos!: Table<Recinto, string>;
   zonas!: Table<Zona, string>;
+  tareas!: Table<Tarea, string>;
+  tareas_hechas!: Table<TareaHecha, string>;
   labores!: Table<Labor, string>;
   fotos!: Table<Foto, string>;
   parcelas!: Table<Parcela, string>;
@@ -137,6 +173,7 @@ export class BdLocal extends Dexie {
       labores: 'id, fecha, zona_id',
       teselas: 'clave',
     });
+    this.version(3).stores({ tareas: 'id, fecha', tareas_hechas: 'id, tarea_id' });
   }
 
   /** Guarda registros y los deja pendientes de subir, todo o nada. */
