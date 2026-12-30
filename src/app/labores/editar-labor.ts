@@ -14,7 +14,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import {
   APEROS,
@@ -29,6 +28,11 @@ import { hoy } from '../core/fechas';
 import { comprimir } from '../core/imagen';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Esqueleto } from '../ui/esqueleto';
+import { Interfaz } from '../ui/interfaz';
+import { Ocupado } from '../ui/ocupado';
+import type { ConCambios } from '../ui/transiciones';
+import { Vacio } from '../ui/vacio';
 import { FotoLabor } from './foto';
 import { NOMBRE_APERO, NOMBRE_LABOR } from './tipos';
 
@@ -42,11 +46,14 @@ import { NOMBRE_APERO, NOMBRE_LABOR } from './tipos';
     MatButtonModule,
     MatIconModule,
     FotoLabor,
+    Esqueleto,
+    Ocupado,
+    Vacio,
   ],
   templateUrl: './editar-labor.html',
   styleUrl: './editar-labor.scss',
 })
-export class EditarLabor implements OnInit, OnDestroy {
+export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   /** Llega de la ruta; falta al crear una labor nueva. */
   readonly id = input<string>();
   /** Zona elegida de antemano al apuntar desde su ficha (?zona=). */
@@ -54,7 +61,7 @@ export class EditarLabor implements OnInit, OnDestroy {
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly tipos = TIPOS_LABOR;
   protected readonly nombres = NOMBRE_LABOR;
@@ -70,6 +77,7 @@ export class EditarLabor implements OnInit, OnDestroy {
   );
   protected readonly labor = signal<Labor | null>(null);
   protected readonly noExiste = signal(false);
+  protected readonly cargando = computed(() => !!this.id() && !this.labor() && !this.noExiste());
   protected readonly fotos = signal<Foto[]>([]);
   protected readonly nuevas = signal<{ id: string; blob: Blob; url: string }[]>([]);
   protected readonly preparando = signal(false);
@@ -123,6 +131,13 @@ export class EditarLabor implements OnInit, OnDestroy {
     for (const n of this.nuevas()) URL.revokeObjectURL(n.url);
   }
 
+  cambiosSinGuardar(): boolean {
+    return (
+      !this.guardando() &&
+      (this.formulario.dirty || !!this.nuevas().length || !!this.quitadas.length)
+    );
+  }
+
   protected async anadirFotos(entrada: HTMLInputElement): Promise<void> {
     const archivos = [...(entrada.files ?? [])];
     entrada.value = '';
@@ -133,7 +148,7 @@ export class EditarLabor implements OnInit, OnDestroy {
         const nueva = { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob) };
         this.nuevas.update((n) => [...n, nueva]);
       } catch {
-        this.avisos.open('No se ha podido leer una de las fotos', undefined, { duration: 5000 });
+        this.ui.error('No se ha podido leer una de las fotos');
       }
     }
     this.preparando.set(false);
@@ -188,9 +203,10 @@ export class EditarLabor implements OnInit, OnDestroy {
         this.nuevas().map(({ id, blob }) => ({ id, blob })),
       );
       this.volver();
+      this.ui.exito(this.labor() ? 'Labor guardada' : 'Labor apuntada');
     } catch {
       this.guardando.set(false);
-      this.avisos.open('No se ha guardado. Revisa si queda espacio en el móvil.', 'Cerrar');
+      this.ui.error('No se ha guardado. Revisa si queda espacio en el móvil.');
     }
   }
 
@@ -204,13 +220,21 @@ export class EditarLabor implements OnInit, OnDestroy {
     const bd = this.sesion.bd();
     const labor = this.labor();
     if (!bd || !labor) return;
+    const si = await this.ui.confirmar({
+      titulo: '¿Borrar esta labor?',
+      texto: 'Se borrará también en los demás móviles.',
+      aceptar: 'Borrar',
+      peligro: true,
+    });
+    if (!si) return;
+    this.guardando.set(true);
     await bd.guardar([
       { tabla: 'labores', fila: { ...labor, borrado_en: new Date().toISOString() } },
     ]);
     await this.router.navigateByUrl('/');
-    this.avisos
-      .open('Labor borrada', 'Deshacer', { duration: 8000 })
-      .onAction()
-      .subscribe(() => void bd.guardar([{ tabla: 'labores', fila: labor }]));
+    this.ui.exito('Labor borrada', {
+      texto: 'Deshacer',
+      hacer: () => bd.guardar([{ tabla: 'labores', fila: labor }]),
+    });
   }
 }

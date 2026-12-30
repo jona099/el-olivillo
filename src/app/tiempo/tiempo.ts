@@ -4,12 +4,24 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { nombreDia } from '../core/fechas';
+import { Esqueleto } from '../ui/esqueleto';
+import { Ocupado } from '../ui/ocupado';
+import { Vacio } from '../ui/vacio';
 import { cielo } from './cielo';
 import { Previsiones } from './previsiones';
 
 @Component({
   selector: 'app-tiempo',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    Esqueleto,
+    Ocupado,
+    Vacio,
+  ],
   templateUrl: './tiempo.html',
   styleUrl: './tiempo.scss',
 })

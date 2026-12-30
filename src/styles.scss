@@ -9,19 +9,43 @@
   --color-fondo: #eff0e8;
   --color-superficie: #ffffff;
   --color-sobre-primario: #f6f6f0;
+
+  // Derivados de los anteriores.
+  --color-suave: color-mix(in srgb, var(--color-primario-oscuro) 80%, var(--color-superficie));
+  --color-relleno: color-mix(in srgb, var(--color-primario) 11%, var(--color-superficie));
+  --color-borde: color-mix(in srgb, var(--color-primario-oscuro) 11%, var(--color-superficie));
+  --color-borde-fuerte: color-mix(
+    in srgb,
+    var(--color-primario-oscuro) 28%,
+    var(--color-superficie)
+  );
+
+  --letra: Inter, system-ui, sans-serif;
+  --letra-titulos: Lora, Georgia, serif;
+  --radio: 20px;
+
+  // Rápida al salir y suave al llegar; la de muelle se pasa un poco y vuelve.
+  --curva: cubic-bezier(0.32, 0.72, 0, 1);
+  --curva-muelle: cubic-bezier(0.34, 1.4, 0.5, 1);
 }
 
 html {
   height: 100%;
   // La paleta es solo clara: sin esto, un móvil en modo oscuro mezclaría colores ajenos.
   color-scheme: light;
+  // Al saltar a un campo, que no quede tapado por la cabecera ni por la barra.
+  scroll-padding: 80px 0 110px;
   @include mat.theme(
     (
       color: (
         primary: oliva.$primary-palette,
         tertiary: oliva.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: Inter,
+        brand-family: Lora,
+        medium-weight: 600,
+      ),
       density: 0,
     )
   );
@@ -44,22 +68,40 @@ html {
       on-background: var(--color-primario-oscuro),
       surface: var(--color-fondo),
       on-surface: var(--color-primario-oscuro),
-      on-surface-variant: color-mix(
-          in srgb,
-          var(--color-primario-oscuro) 80%,
-          var(--color-superficie)
-        ),
+      on-surface-variant: var(--color-suave),
       surface-container-lowest: var(--color-superficie),
       surface-container-low: var(--color-superficie),
       surface-container: var(--color-superficie),
       surface-container-high: var(--color-superficie),
       surface-container-highest: var(--color-superficie),
-      outline: color-mix(in srgb, var(--color-primario-oscuro) 65%, var(--color-superficie)),
-      outline-variant: color-mix(in srgb, var(--color-primario-oscuro) 20%, var(--color-superficie)),
+      outline: var(--color-borde-fuerte),
+      outline-variant: var(--color-borde),
+      body-large-tracking: 0,
+      body-medium-tracking: 0,
+      body-small-tracking: 0,
+      label-large-tracking: 0,
       inverse-surface: var(--color-primario-oscuro),
       inverse-on-surface: var(--color-sobre-primario),
       inverse-primary: var(--color-sobre-primario),
-      level3: 0 1px 4px color-mix(in srgb, var(--color-primario-oscuro) 30%, transparent),
+      level2: 0 0 0 1px var(--color-borde),
+      level3: none,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 16px,
+    )
+  );
+  @include mat.select-overrides(
+    (
+      container-elevation-shadow: 0 8px 28px rgb(37 42 24 / 16%),
+    )
+  );
+  @include mat.fab-overrides(
+    (
+      extended-container-shape: 999px,
+      small-container-shape: 50%,
+      extended-label-text-weight: 600,
     )
   );
 }
@@ -69,32 +111,123 @@ body {
   min-height: 100%;
   background-color: var(--color-fondo);
   color: var(--color-primario-oscuro);
-  font: var(--mat-sys-body-large);
+  font: 400 16px/1.5 var(--letra);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
+// ─── Títulos ─────────────────────────────────────────────────────────────────
 h1 {
-  font: var(--mat-sys-headline-medium);
-  margin: 0 0 16px;
+  margin: 8px 0 18px;
+  font: 500 30px/1.15 var(--letra-titulos);
+}
+
+h2 {
+  margin: 28px 0 10px;
+  font: 500 21px/1.25 var(--letra-titulos);
+}
+
+// Cabecera de las pantallas que se abren encima: volver, título y acciones.
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+
+  h1 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 26px;
+    overflow-wrap: anywhere;
+  }
+
+  .mat-mdc-icon-button {
+    flex: none;
+    border: 1px solid var(--color-borde);
+    background: var(--color-superficie);
+    transition: transform 160ms var(--curva);
+
+    &:active {
+      transform: scale(0.92);
+    }
+  }
+}
+
+// ─── Tarjetas y listas ───────────────────────────────────────────────────────
+form,
+.tarjeta,
+mat-list:has(*),
+mat-nav-list:has(*) {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  padding: 22px 16px 18px;
 }
 
-form,
-mat-list:has(*),
-mat-nav-list:has(*) {
-  border-radius: 12px;
-  background: var(--color-superficie);
+.tarjeta {
+  display: block;
+  margin-bottom: 12px;
+  padding: 18px 16px;
+
+  > h2:first-child {
+    margin-top: 0;
+  }
+
+  > p {
+    margin: 0 0 12px;
+  }
+
+  form {
+    padding: 0;
+    border: 0;
+  }
 }
 
-form {
-  padding: 20px 16px;
+.mat-mdc-list-base {
+  --mat-list-list-item-leading-icon-start-space: 14px;
+
+  padding: 0;
+  overflow: hidden;
+
+  .mat-mdc-list-item + .mat-mdc-list-item {
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .mdc-list-item__primary-text {
+    font-weight: 600;
+  }
+
+  // El icono de cada fila va en un círculo suave.
+  .mat-mdc-list-item-icon.mat-icon {
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    margin-inline-end: 14px;
+    padding: 9px;
+    border-radius: 50%;
+    background: var(--color-relleno);
+    color: var(--color-primario);
+  }
 }
 
-// Pulsado.
+// ─── Botones ─────────────────────────────────────────────────────────────────
+.mat-mdc-unelevated-button,
+.mat-mdc-outlined-button,
+.mat-mdc-extended-fab {
+  transition: transform 160ms var(--curva) !important;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
 .mat-mdc-unelevated-button:active {
   --mat-button-filled-container-color: var(--color-primario-oscuro);
 }
@@ -103,6 +236,214 @@ form {
 .mat-mdc-mini-fab:active {
   --mat-fab-container-color: var(--color-primario-oscuro);
   --mat-fab-small-container-color: var(--color-primario-oscuro);
+}
+
+form button[type='submit'] {
+  height: 52px;
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+// Botón principal que flota sobre las listas.
+.anadir {
+  position: fixed !important;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  z-index: 900;
+  animation: flota 420ms 160ms var(--curva-muelle) backwards;
+}
+
+// Los mensajes salen en su sitio: mientras hay uno, el botón se aparta.
+.anadir {
+  transition: translate 320ms var(--curva);
+}
+
+body:has(.mensaje) .anadir {
+  translate: 0 -72px;
+}
+
+.pildoras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.mat-mdc-select-panel {
+  border-radius: 16px !important;
+}
+
+.ocupado {
+  pointer-events: none;
+
+  .mdc-button__label,
+  .mat-icon {
+    opacity: 0;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 10px);
+    left: calc(50% - 10px);
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: gira 700ms linear infinite;
+  }
+}
+
+// ─── Cargas y entradas ───────────────────────────────────────────────────────
+.hueso {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 65%) 50%, transparent 70%)
+    0 0 / 250% 100% var(--color-relleno);
+  animation: brilla 1.3s linear infinite;
+}
+
+// Las piezas aparecen de arriba abajo, una tras otra: style --i es su puesto.
+.entra {
+  animation: entra 440ms var(--curva) backwards;
+  animation-delay: calc(60ms + min(var(--i, 0), 7) * 45ms);
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes flota {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes brilla {
+  from {
+    background-position: 125% 0;
+  }
+
+  to {
+    background-position: -25% 0;
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+// ─── Paso de una pantalla a otra (ui/transiciones.ts pone el sentido) ─────────
+// El navegador no atiende toques mientras dura, así que tiene que ser breve.
+::view-transition-group(*) {
+  animation-duration: 240ms;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-transicion='entra'] {
+  &::view-transition-old(root) {
+    animation: aparta 340ms var(--curva) both;
+  }
+
+  &::view-transition-new(root) {
+    animation: desde-derecha 340ms var(--curva) both;
+  }
+}
+
+[data-transicion='sale'] {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation: desde-derecha 340ms var(--curva) reverse both;
+    animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+  }
+
+  &::view-transition-new(root) {
+    animation: aparta 340ms var(--curva) reverse both;
+    animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28);
+  }
+}
+
+[data-transicion='cambia'] {
+  &::view-transition-old(root) {
+    animation: funde 140ms ease-out both;
+  }
+
+  &::view-transition-new(root) {
+    animation: funde 240ms ease-out reverse both;
+  }
+}
+
+@keyframes desde-derecha {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes aparta {
+  to {
+    transform: translateX(-28%);
+    opacity: 0.6;
+  }
+}
+
+@keyframes funde {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 .error {
@@ -116,9 +457,7 @@ form {
   background: none;
   box-shadow: none;
   color: #fff;
-  font:
-    500 13px Roboto,
-    sans-serif;
+  font: 600 13px var(--letra);
   text-shadow:
     0 0 3px #000,
     0 0 3px #000,

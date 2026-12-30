@@ -13,7 +13,6 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import type { Polygon } from 'geojson';
 import * as L from 'leaflet';
@@ -25,6 +24,9 @@ import { caja, partes, puntosRotulo, superficie, textoSuperficie, unir } from '.
 import { ZOOM_MAXIMO, guardarOrtofoto, tesela } from '../core/ortofoto';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Esqueleto } from '../ui/esqueleto';
+import { Interfaz } from '../ui/interfaz';
+import { Ocupado } from '../ui/ocupado';
 import { TIPO_ZONA } from '../zonas/tipos';
 
 /** Ortofoto que tira primero de lo guardado en el móvil. */
@@ -57,7 +59,7 @@ class Ortofoto extends L.GridLayer {
 
 @Component({
   selector: 'app-plano',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatListModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatListModule, Esqueleto, Ocupado],
   templateUrl: './plano.html',
   styleUrl: './plano.scss',
 })
@@ -67,7 +69,7 @@ export class Plano implements OnDestroy {
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly ui = inject(Interfaz);
   private readonly conexion = inject(Conexion);
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly tipos = TIPO_ZONA;
@@ -97,6 +99,9 @@ export class Plano implements OnDestroy {
   });
   protected readonly dibujado = signal(0);
   protected readonly dibujando = signal(false);
+  protected readonly ubicando = signal(false);
+  /** Ya hay foto aérea que ver. */
+  protected readonly cargado = signal(false);
 
   private readonly lienzo = viewChild.required<ElementRef<HTMLElement>>('lienzo');
   private readonly mapa = signal<L.Map | null>(null);
@@ -130,7 +135,7 @@ export class Plano implements OnDestroy {
     const mapa = L.map(this.lienzo().nativeElement, { maxZoom: 22 }).setView([39.4, -3.3], 7);
     mapa.attributionControl.setPrefix(false);
     mapa.pm.setLang('es');
-    new Ortofoto(bd).addTo(mapa);
+    new Ortofoto(bd).once('load', () => this.cargado.set(true)).addTo(mapa);
     this.capas.addTo(mapa);
     this.borrador.addTo(mapa);
     const lineas = L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx', {
@@ -152,6 +157,7 @@ export class Plano implements OnDestroy {
       this.medir();
     });
     mapa.on('locationfound', (e) => {
+      this.ubicando.set(false);
       this.posicion?.remove();
       this.posicion = L.layerGroup([
         L.circle(e.latlng, { radius: e.accuracy, weight: 1, interactive: false }),
@@ -165,9 +171,10 @@ export class Plano implements OnDestroy {
       ]).addTo(mapa);
       mapa.setView(e.latlng, Math.max(mapa.getZoom(), 18));
     });
-    mapa.on('locationerror', () =>
-      this.avisos.open('No se ha podido obtener tu ubicación', undefined, { duration: 5000 }),
-    );
+    mapa.on('locationerror', () => {
+      this.ubicando.set(false);
+      this.ui.error('No se ha podido obtener tu ubicación');
+    });
     this.mapa.set(mapa);
   }
 
@@ -302,6 +309,7 @@ export class Plano implements OnDestroy {
   }
 
   protected ubicar(): void {
+    this.ubicando.set(true);
     this.mapa()?.locate({ enableHighAccuracy: true, timeout: 15000 });
   }
 
@@ -327,12 +335,14 @@ export class Plano implements OnDestroy {
       };
       await bd.guardar([{ tabla: 'recintos', fila: { ...fila, geometria, superficie_m2 } }]);
       await this.router.navigateByUrl('/plano');
+      this.ui.exito('Perímetro guardado');
       return;
     }
     const zona = this.zonas()?.find((z) => z.id === editando);
     if (!zona) return;
     await bd.guardar([{ tabla: 'zonas', fila: { ...zona, geometria, superficie_m2 } }]);
     await this.router.navigate(['/zonas', zona.id]);
+    this.ui.exito('Forma guardada');
   }
 
   protected cancelar(): void {

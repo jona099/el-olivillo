@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FOTO, archivos, atender, datos, movil, navegador, pagina, visible } from './entorno.mjs';
+import {
+  FOTO,
+  archivos,
+  atender,
+  datos,
+  movil,
+  navegador,
+  pagina,
+  responder,
+  visible,
+} from './entorno.mjs';
 
 test('rechaza una contraseña incorrecta', async () => {
   const p = await navegador.newPage();
@@ -20,7 +30,7 @@ test('rechaza una contraseña incorrecta', async () => {
   });
   await p.goto(pagina.url);
   await p.getByLabel('Email').fill('ana@prueba.test');
-  await p.getByLabel('Contraseña').fill('otra');
+  await p.getByLabel('Contraseña', { exact: true }).fill('otra');
   await p.getByRole('button', { name: 'Entrar' }).click();
   await visible(p.getByText('El email o la contraseña no son correctos.'));
   await p.close();
@@ -67,6 +77,13 @@ test('una labor con foto hecha sin red llega una sola vez al otro móvil', async
 
   // Borrar y deshacer.
   await luis.p.getByRole('button', { name: 'Borrar labor' }).click();
+  await responder(luis.p, 'Cancelar');
+  await luis.p.getByRole('button', { name: 'Borrar labor' }).click();
+  if (process.env.CAPTURAS) {
+    await luis.p.waitForTimeout(500);
+    await luis.p.screenshot({ path: `${process.env.CAPTURAS}/confirmar.png` });
+  }
+  await responder(luis.p, 'Borrar');
   await visible(luis.p.getByText('Todavía no hay labores apuntadas.'));
   await luis.p.getByRole('button', { name: 'Deshacer' }).click();
   await visible(luis.p.getByText('Rotavator en el olivar'));
@@ -77,9 +94,28 @@ test('una labor con foto hecha sin red llega una sola vez al otro móvil', async
   if (process.env.CAPTURAS)
     await luis.p.screenshot({ path: `${process.env.CAPTURAS}/cuenta.png`, fullPage: true });
   await luis.p.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await responder(luis.p, 'Cerrar sesión');
   await visible(luis.p.getByRole('button', { name: 'Entrar' }));
   const bases = await luis.p.evaluate(async () => (await indexedDB.databases()).map((b) => b.name));
   assert.ok(!bases.some((b) => b.startsWith('olivillo-')), bases.join());
+
+  // Al entrar otra vez, mientras se descarga se ve el esqueleto y no un «no hay nada».
+  let soltar;
+  const parada = new Promise((r) => (soltar = r));
+  await luis.p.context().route('https://*.supabase.co/rest/**', async (r) => {
+    await parada;
+    await r.fallback();
+  });
+  await luis.p.getByLabel('Email').fill('luis@prueba.test');
+  await luis.p.getByLabel('Contraseña', { exact: true }).fill('clave-de-prueba');
+  await luis.p.getByRole('button', { name: 'Entrar' }).click();
+  await visible(luis.p.locator('app-esqueleto'));
+  await luis.p.waitForTimeout(700);
+  assert.equal(await luis.p.locator('app-vacio').count(), 0);
+  if (process.env.CAPTURAS)
+    await luis.p.screenshot({ path: `${process.env.CAPTURAS}/esqueleto.png` });
+  soltar();
+  await visible(luis.p.getByText('Rotavator en el olivar'));
 
   assert.deepEqual([...ana.errores, ...luis.errores], []);
 });

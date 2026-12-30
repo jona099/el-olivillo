@@ -12,6 +12,8 @@ import { enVivo } from '../core/en-vivo';
 import { textoSuperficie } from '../core/geometria';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Interfaz } from '../ui/interfaz';
+import { Ocupado } from '../ui/ocupado';
 
 @Component({
   selector: 'app-contorno',
@@ -23,6 +25,7 @@ import { Sesion } from '../core/sesion';
     MatIconModule,
     MatInputModule,
     MatListModule,
+    Ocupado,
   ],
   template: `
     <div class="titulo">
@@ -47,27 +50,29 @@ import { Sesion } from '../core/sesion';
     }
 
     <h2>Parcelas del Catastro</h2>
-    <mat-list>
-      @for (r of catastrales(); track r.id) {
-        <mat-list-item>
-          <span matListItemTitle>{{ r.referencia }}</span>
-          <span matListItemLine>{{ textoSuperficie(r.superficie_m2) }}</span>
-          @if (parcela.puedeEditar()) {
-            <button
-              mat-icon-button
-              matListItemMeta
-              type="button"
-              (click)="quitar(r)"
-              [attr.aria-label]="'Quitar ' + r.referencia"
-            >
-              <mat-icon svgIcon="borrar" />
-            </button>
-          }
-        </mat-list-item>
-      } @empty {
-        <p>Ninguna todavía.</p>
-      }
-    </mat-list>
+    @if (catastrales().length) {
+      <mat-list>
+        @for (r of catastrales(); track r.id) {
+          <mat-list-item>
+            <span matListItemTitle>{{ r.referencia }}</span>
+            <span matListItemLine>{{ textoSuperficie(r.superficie_m2) }}</span>
+            @if (parcela.puedeEditar()) {
+              <button
+                mat-icon-button
+                matListItemMeta
+                type="button"
+                (click)="quitar(r)"
+                [attr.aria-label]="'Quitar ' + r.referencia"
+              >
+                <mat-icon svgIcon="borrar" />
+              </button>
+            }
+          </mat-list-item>
+        }
+      </mat-list>
+    } @else {
+      <p>Ninguna todavía.</p>
+    }
     @if (parcela.puedeEditar()) {
       <form [formGroup]="formulario" (ngSubmit)="buscar()">
         <mat-form-field appearance="outline">
@@ -78,33 +83,19 @@ import { Sesion } from '../core/sesion';
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <button mat-flat-button type="submit" [disabled]="buscando()">
-          {{ buscando() ? 'Buscando…' : 'Añadir parcela' }}
-        </button>
+        <button mat-flat-button type="submit" [appOcupado]="buscando()">Añadir parcela</button>
       </form>
     }
   `,
   styles: `
-    .titulo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 16px -12px;
-    }
-    .titulo h1 {
-      margin: 0;
-    }
     form {
-      margin-top: 16px;
-    }
-    h2 {
-      font: var(--mat-sys-title-large);
-      margin: 32px 0 8px;
+      margin-top: 12px;
     }
   `,
 })
 export class Contorno {
   private readonly sesion = inject(Sesion);
+  private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly textoSuperficie = textoSuperficie;
   private readonly recintos = enVivo(
@@ -145,6 +136,7 @@ export class Contorno {
         },
       ]);
       this.formulario.reset();
+      this.ui.exito('Parcela añadida');
     } catch {
       this.error.set('No se ha podido consultar el Catastro. Hace falta conexión.');
     } finally {
@@ -153,8 +145,19 @@ export class Contorno {
   }
 
   protected async quitar(r: Recinto): Promise<void> {
-    await this.sesion
-      .bd()
-      ?.guardar([{ tabla: 'recintos', fila: { ...r, borrado_en: new Date().toISOString() } }]);
+    const bd = this.sesion.bd();
+    if (!bd) return;
+    const si = await this.ui.confirmar({
+      titulo: '¿Quitar esta parcela?',
+      texto: 'Se quita del plano. Podrás volver a añadirla con su referencia.',
+      aceptar: 'Quitar',
+      peligro: true,
+    });
+    if (!si) return;
+    await bd.guardar([{ tabla: 'recintos', fila: { ...r, borrado_en: new Date().toISOString() } }]);
+    this.ui.exito('Parcela quitada', {
+      texto: 'Deshacer',
+      hacer: () => bd.guardar([{ tabla: 'recintos', fila: r }]),
+    });
   }
 }

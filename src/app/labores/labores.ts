@@ -7,37 +7,50 @@ import { RouterLink } from '@angular/router';
 import { enVivo } from '../core/en-vivo';
 import { ParcelaActiva } from '../core/parcela';
 import { Sincronizacion } from '../core/sincronizacion';
+import { Esqueleto } from '../ui/esqueleto';
+import { Vacio } from '../ui/vacio';
 import { detalleLabor, tituloLabor } from './tipos';
 
 @Component({
   selector: 'app-labores',
-  imports: [DatePipe, RouterLink, MatListModule, MatIconModule, MatButtonModule],
+  imports: [DatePipe, RouterLink, MatListModule, MatIconModule, MatButtonModule, Esqueleto, Vacio],
   template: `
     <h1>Labores</h1>
-    @if (labores(); as lista) {
-      @if (!parcela.parcela()) {
-        <p>
-          @if (sincronizacion.ultimaVez()) {
-            Tu usuario todavía no está en ninguna parcela.
-          } @else {
-            Descargando los datos de la parcela…
-          }
-        </p>
-      } @else if (!lista.length) {
-        <p>Todavía no hay labores apuntadas.</p>
-      }
+    @if (!labores() || sincronizacion.primeraDescarga()) {
+      <app-esqueleto [filas]="5" />
+    } @else if (labores()!.length) {
       <mat-nav-list>
-        @for (l of lista; track l.id) {
-          <a mat-list-item [routerLink]="['/labores', l.id]">
+        @for (l of labores(); track l.id) {
+          <a mat-list-item class="entra" [style.--i]="$index" [routerLink]="['/labores', l.id]">
             <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
             <span matListItemTitle>{{ titulo(l) }}{{ l.zona ? ' en ' + l.zona : '' }}</span>
-            <span matListItemLine> {{ l.fecha | date: 'd MMM y' }}{{ detalle(l) }} </span>
+            <span matListItemLine>{{ (l.fecha | date: 'd MMM y') + detalle(l) }}</span>
             @if (l.fotos) {
               <span matListItemMeta>{{ l.fotos === 1 ? '1 foto' : l.fotos + ' fotos' }}</span>
             }
           </a>
         }
       </mat-nav-list>
+    } @else if (parcela.parcela()) {
+      <app-vacio
+        class="entra"
+        icono="labores"
+        titulo="Todavía no hay labores apuntadas."
+        texto="Pulsa «Apuntar» al terminar la primera."
+      />
+    } @else if (sincronizacion.ultimaVez()) {
+      <app-vacio
+        class="entra"
+        icono="plano"
+        titulo="Tu usuario todavía no está en ninguna parcela."
+      />
+    } @else {
+      <app-vacio
+        class="entra"
+        icono="sin-red"
+        titulo="Faltan los datos de la parcela"
+        texto="Se descargarán solos cuando haya cobertura."
+      />
     }
     @if (parcela.puedeEditar()) {
       <a mat-fab extended class="anadir" routerLink="/labores/nueva">
@@ -49,15 +62,10 @@ import { detalleLabor, tituloLabor } from './tipos';
   styles: `
     :host {
       display: block;
-      padding-bottom: 80px;
+      padding-bottom: 56px;
     }
     mat-nav-list {
       --mat-list-list-item-trailing-supporting-text-color: var(--color-acento);
-    }
-    .anadir {
-      position: fixed;
-      right: max(16px, env(safe-area-inset-right));
-      bottom: calc(84px + env(safe-area-inset-bottom));
     }
   `,
 })

@@ -4,15 +4,18 @@
   </a>
   <h1>Cuenta</h1>
 </div>
-<p>
-  {{ parcela.nombreDe(undefined) }}<br />
-  {{ sesion.usuario()?.email }}
-  @if (parcela.parcela(); as p) {
-    <br />Parcela: {{ p.nombre }}
-  }
-</p>
+<div class="perfil entra">
+  <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
+  <p>
+    <strong>{{ parcela.nombreDe(undefined) }}</strong>
+    <span>{{ sesion.usuario()?.email }}</span>
+    @if (parcela.parcela(); as p) {
+      <span>Parcela: {{ p.nombre }}</span>
+    }
+  </p>
+</div>
 
-<section>
+<section class="tarjeta entra" style="--i: 1">
   <h2>Sincronización</h2>
   <p role="status">
     {{ sincronizacion.estado().texto }}.
@@ -20,7 +23,7 @@
       Última vez a las {{ cuando | date: 'H:mm' }}.
     }
   </p>
-  <button mat-stroked-button type="button" (click)="sincronizacion.ahora()">
+  <button mat-stroked-button type="button" [appOcupado]="sincronizando()" (click)="sincronizar()">
     Sincronizar ahora
   </button>
   @if (sincronizacion.rechazados().length; as n) {
@@ -32,21 +35,17 @@
       <button mat-stroked-button type="button" (click)="sincronizacion.reintentarRechazados()">
         Reintentar
       </button>
-      @if (confirmarDescarte()) {
-        <button mat-flat-button type="button" (click)="descartar()">Sí, perder esos cambios</button>
-      } @else {
-        <button mat-button type="button" (click)="confirmarDescarte.set(true)">Descartar</button>
-      }
+      <button mat-button type="button" (click)="descartar()">Descartar</button>
     </div>
   }
 </section>
 
-<section>
+<section class="tarjeta entra" style="--i: 2">
   <h2>Avisos</h2>
   <a mat-stroked-button routerLink="/tiempo/avisos">Configurar avisos</a>
 </section>
 
-<section>
+<section class="tarjeta entra" style="--i: 3">
   <h2>Cambiar contraseña</h2>
   <form [formGroup]="formulario" (ngSubmit)="cambiarClave()">
     <input hidden type="email" autocomplete="username" [value]="sesion.usuario()?.email" readonly />
@@ -64,22 +63,12 @@
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     }
-    <button mat-stroked-button type="submit" [disabled]="enviando()">Cambiar contraseña</button>
+    <button mat-stroked-button type="submit" [appOcupado]="enviando()">Cambiar contraseña</button>
   </form>
 </section>
 
-<section>
+<section class="tarjeta entra" style="--i: 4">
   <h2>Cerrar sesión</h2>
   <p>Se borran los datos guardados en este móvil. Lo sincronizado no se pierde.</p>
-  @if (confirmarSalida()) {
-    <p class="error" role="alert">
-      Hay cambios sin subir. Si sales ahora, se pierden para siempre.
-    </p>
-    <div class="acciones">
-      <button mat-flat-button type="button" (click)="confirmarSalida.set(false)">Quedarme</button>
-      <button mat-button type="button" (click)="salir()">Salir y perderlos</button>
-    </div>
-  } @else {
-    <button mat-stroked-button type="button" (click)="salir()">Cerrar sesión</button>
-  }
+  <button mat-stroked-button type="button" (click)="salir()">Cerrar sesión</button>
 </section>

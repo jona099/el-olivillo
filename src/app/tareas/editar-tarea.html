@@ -11,7 +11,9 @@
 </div>
 
 @if (noExiste()) {
-  <p>Esta tarea ya no existe.</p>
+  <app-vacio class="entra" icono="tareas" titulo="Esta tarea ya no existe." />
+} @else if (cargando()) {
+  <app-esqueleto [filas]="6" />
 } @else {
   @if (tarea()?.hecha_en; as fecha) {
     <p>Hecha el {{ fecha | date: 'd MMM y' }}.</p>
@@ -87,7 +89,7 @@
       <mat-error>La nota es demasiado larga.</mat-error>
     </mat-form-field>
     @if (parcela.puedeEditar()) {
-      <button mat-flat-button type="submit" [disabled]="guardando()">Guardar</button>
+      <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
     }
   </form>
 

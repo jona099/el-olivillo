@@ -5,7 +5,9 @@ import { datos, movil, visible } from './entorno.mjs';
 test('contorno del Catastro, zona dibujada, labor en la zona y plano sin red', async () => {
   const { p, red, errores } = await movil('ana@prueba.test');
   const captura = async (n) => {
-    if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` });
+    if (!process.env.CAPTURAS) return;
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` });
   };
   await p.getByRole('link', { name: 'Plano' }).click();
   await visible(p.getByText('Empieza por el contorno de la finca.'));
@@ -88,6 +90,7 @@ test('contorno del Catastro, zona dibujada, labor en la zona y plano sin red', a
   await captura('ficha');
 
   await p.getByRole('link', { name: 'Volver' }).click();
+  await visible(p.getByRole('heading', { name: 'Plano' }));
   await p.reload();
   await visible(p.locator('.nombre-zona', { hasText: 'Huerta' }));
   await p.waitForFunction(() => {

@@ -1,40 +1,35 @@
-<mat-toolbar>
-  <img class="logo" src="icons/logo-simple.svg" width="40" height="40" alt="" />
-  <span class="nombre">El Olivillo</span>
-  @if (sesion.usuario()) {
+@if (sesion.usuario()) {
+  <header>
+    <img src="icons/logo-simple.svg" width="44" height="44" alt="" />
+    <span class="nombre">El Olivillo</span>
     <span role="status">
-      <a mat-button routerLink="/cuenta" class="estado">
-        <mat-icon [svgIcon]="sincronizacion.estado().icono" aria-hidden="true" />
+      <a routerLink="/cuenta" class="estado">
+        <mat-icon
+          [svgIcon]="sincronizacion.estado().icono"
+          [class.gira]="sincronizacion.estado().icono === 'sincronizando'"
+          aria-hidden="true"
+        />
         {{ sincronizacion.estado().texto }}
       </a>
     </span>
-  }
-</mat-toolbar>
-<main>
+  </header>
+}
+<main [class.con-barra]="sesion.usuario()">
   <router-outlet />
 </main>
 @if (sesion.usuario()) {
-  <nav aria-label="Secciones">
-    <a
-      routerLink="/"
-      routerLinkActive="activa"
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="{ exact: true }"
-    >
-      <mat-icon svgIcon="labores" aria-hidden="true" />
-      Labores
-    </a>
-    <a routerLink="/tareas" routerLinkActive="activa" ariaCurrentWhenActive="page">
-      <mat-icon svgIcon="tareas" aria-hidden="true" />
-      Tareas
-    </a>
-    <a routerLink="/plano" routerLinkActive="activa" ariaCurrentWhenActive="page">
-      <mat-icon svgIcon="plano" aria-hidden="true" />
-      Plano
-    </a>
-    <a routerLink="/tiempo" routerLinkActive="activa" ariaCurrentWhenActive="page">
-      <mat-icon svgIcon="sol-nubes" aria-hidden="true" />
-      Tiempo
-    </a>
+  <nav aria-label="Secciones" [style.--activa]="seccion()" [class.ninguna]="seccion() < 0">
+    <span class="indicador" aria-hidden="true"></span>
+    @for (s of secciones; track s.ruta) {
+      <a
+        [routerLink]="s.ruta"
+        [class.activa]="seccion() === $index"
+        [attr.aria-current]="seccion() === $index ? 'page' : null"
+      >
+        <mat-icon [svgIcon]="s.icono" aria-hidden="true" />
+        {{ s.nombre }}
+      </a>
+    }
   </nav>
 }
+<app-capas />

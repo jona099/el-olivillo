@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { datos, llamadas, movil, suscripciones, visible } from './entorno.mjs';
+import { datos, llamadas, movil, responder, suscripciones, visible } from './entorno.mjs';
 
-const captura = (p, nombre) =>
-  process.env.CAPTURAS && p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
+const captura = async (p, nombre) => {
+  if (!process.env.CAPTURAS) return;
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
+};
 const PARCELA = datos.parcelas[0].id;
 
 test('previsión con alertas, umbrales propios y sin red', async () => {
@@ -111,6 +114,7 @@ test('activar avisos, recibirlos y dejar de recibirlos al salir', async () => {
 
   await p.getByRole('link', { name: /Al día/ }).click();
   await p.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await responder(p, 'Cerrar sesión');
   await visible(p.getByRole('button', { name: 'Entrar' }));
   assert.equal(suscripciones.size, 0);
   assert.deepEqual(errores, []);

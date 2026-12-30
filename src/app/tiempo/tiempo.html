@@ -1,14 +1,18 @@
 <h1>Tiempo</h1>
 
 @if (previsiones.punto() === null) {
-  <p>
-    Para ver la previsión falta el contorno de la finca.
-    <a routerLink="/plano/contorno">Añadir contorno</a>
-  </p>
+  <app-vacio
+    class="entra"
+    icono="sol-nubes"
+    titulo="Sin previsión todavía"
+    texto="Para verla falta el contorno de la finca."
+  >
+    <a mat-flat-button routerLink="/plano/contorno">Añadir contorno</a>
+  </app-vacio>
 }
 
 @if (dias().length) {
-  <section class="tarjeta">
+  <section class="tarjeta entra">
     <h2>Alertas</h2>
     @for (a of previsiones.alertas(); track a.tipo + a.fecha) {
       <p class="alerta">
@@ -22,7 +26,7 @@
   </section>
 
   @for (d of dias(); track d.fecha) {
-    <details class="tarjeta">
+    <details class="tarjeta entra" [class.primero]="$first" [style.--i]="$index + 1">
       <summary>
         <mat-icon [svgIcon]="d.cielo.icono" aria-hidden="true" />
         <span class="dia">
@@ -30,7 +34,9 @@
           <span class="detalle">{{ d.cielo.texto }}</span>
         </span>
         <span class="datos">
-          <span>{{ d.min | number: '1.0-0' }}° / {{ d.max | number: '1.0-0' }}°</span>
+          <span class="grados"
+            >{{ d.min | number: '1.0-0' }}° / {{ d.max | number: '1.0-0' }}°</span
+          >
           <span class="detalle">
             {{ d.lluvia | number: '1.0-1' }} mm · {{ d.viento | number: '1.0-0' }} km/h
           </span>
@@ -69,18 +75,22 @@
   <button
     mat-stroked-button
     type="button"
-    [disabled]="previsiones.cargando()"
+    [appOcupado]="previsiones.cargando()"
     (click)="previsiones.actualizar(true)"
   >
-    {{ previsiones.cargando() ? 'Actualizando…' : 'Actualizar' }}
+    Actualizar
   </button>
+} @else if (previsiones.cargando()) {
+  <app-esqueleto [filas]="6" />
 } @else if (previsiones.punto()) {
-  @if (previsiones.cargando()) {
-    <p>Descargando la previsión…</p>
-  } @else {
-    <p>No hay previsión guardada. Hace falta cobertura para descargarla.</p>
+  <app-vacio
+    class="entra"
+    icono="sin-red"
+    titulo="No hay previsión guardada"
+    texto="Hace falta cobertura para descargarla."
+  >
     <button mat-stroked-button type="button" (click)="previsiones.actualizar(true)">
       Reintentar
     </button>
-  }
+  </app-vacio>
 }

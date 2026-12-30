@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TIPOS_LABOR, type Tarea, type TipoLabor, UNIDADES, type Unidad } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
@@ -16,6 +15,11 @@ import { VARIAS, hoy } from '../core/fechas';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { NOMBRE_LABOR } from '../labores/tipos';
+import { Esqueleto } from '../ui/esqueleto';
+import { Interfaz } from '../ui/interfaz';
+import { Ocupado } from '../ui/ocupado';
+import type { ConCambios } from '../ui/transiciones';
+import { Vacio } from '../ui/vacio';
 
 @Component({
   selector: 'app-editar-tarea',
@@ -30,11 +34,14 @@ import { NOMBRE_LABOR } from '../labores/tipos';
     MatListModule,
     MatSelectModule,
     MatSlideToggleModule,
+    Esqueleto,
+    Ocupado,
+    Vacio,
   ],
   templateUrl: './editar-tarea.html',
   styleUrl: './editar-tarea.scss',
 })
-export class EditarTarea implements OnInit {
+export class EditarTarea implements OnInit, ConCambios {
   /** Llega de la ruta; falta al crear una tarea nueva. */
   readonly id = input<string>();
   /** Zona elegida de antemano al crearla desde su ficha (?zona=). */
@@ -42,7 +49,7 @@ export class EditarTarea implements OnInit {
 
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly tipos = TIPOS_LABOR;
   protected readonly nombres = NOMBRE_LABOR;
@@ -51,6 +58,7 @@ export class EditarTarea implements OnInit {
 
   protected readonly tarea = signal<Tarea | null>(null);
   protected readonly noExiste = signal(false);
+  protected readonly cargando = computed(() => !!this.id() && !this.tarea() && !this.noExiste());
   protected readonly guardando = signal(false);
 
   private readonly todasLasZonas = enVivo((bd) => bd.zonas.toArray(), []);
@@ -121,6 +129,10 @@ export class EditarTarea implements OnInit {
     });
   }
 
+  cambiosSinGuardar(): boolean {
+    return !this.guardando() && this.formulario.dirty;
+  }
+
   /** Un número mal escrito no debe impedir guardar cuando ya no se ve. */
   protected alCambiarRepite(): void {
     const { repite, cada } = this.formulario.controls;
@@ -156,9 +168,10 @@ export class EditarTarea implements OnInit {
     try {
       await bd.guardar([{ tabla: 'tareas', fila }]);
       this.volver();
+      this.ui.exito(anterior ? 'Tarea guardada' : 'Tarea creada');
     } catch {
       this.guardando.set(false);
-      this.avisos.open('No se ha guardado. Revisa si queda espacio en el móvil.', 'Cerrar');
+      this.ui.error('No se ha guardado. Revisa si queda espacio en el móvil.');
     }
   }
 
@@ -182,19 +195,30 @@ export class EditarTarea implements OnInit {
         .map((h) => ({ tabla: 'tareas_hechas' as const, fila: { ...h, borrado_en } })),
     ]);
     this.tarea.set(pendiente);
+    this.ui.exito('Vuelve a estar pendiente');
   }
 
   protected async borrar(): Promise<void> {
     const bd = this.sesion.bd();
     const tarea = this.tarea();
     if (!bd || !tarea) return;
+    const si = await this.ui.confirmar({
+      titulo: '¿Borrar esta tarea?',
+      texto: tarea.repetir_cada
+        ? 'Dejará de repetirse. Las labores apuntadas se conservan.'
+        : 'Se borrará también en los demás móviles.',
+      aceptar: 'Borrar',
+      peligro: true,
+    });
+    if (!si) return;
+    this.guardando.set(true);
     await bd.guardar([
       { tabla: 'tareas', fila: { ...tarea, borrado_en: new Date().toISOString() } },
     ]);
     await this.router.navigateByUrl('/tareas');
-    this.avisos
-      .open('Tarea borrada. Sus labores se conservan.', 'Deshacer', { duration: 8000 })
-      .onAction()
-      .subscribe(() => void bd.guardar([{ tabla: 'tareas', fila: tarea }]));
+    this.ui.exito('Tarea borrada. Sus labores se conservan.', {
+      texto: 'Deshacer',
+      hacer: () => bd.guardar([{ tabla: 'tareas', fila: tarea }]),
+    });
   }
 }

@@ -19,6 +19,19 @@
         height: 100dvh;
         background: #eff0e8;
       }
+      .carga img {
+        animation: respira 1.6s ease-in-out infinite;
+      }
+      @keyframes respira {
+        50% {
+          transform: scale(1.05);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .carga img {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>

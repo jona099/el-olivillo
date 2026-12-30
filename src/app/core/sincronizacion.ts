@@ -30,6 +30,12 @@ export class Sincronizacion {
   readonly ultimaVez = signal<Date | null>(null);
   private repetir = false;
 
+  private readonly parcelas = enVivo((bd) => bd.parcelas.count(), undefined);
+  /** Móvil recién estrenado: todavía no se sabe si hay datos o no. */
+  readonly primeraDescarga = computed(
+    () => !this.parcelas() && !this.ultimaVez() && !this.fallo() && this.conexion.enLinea(),
+  );
+
   readonly estado = computed(() => {
     if (this.fallo() === 'sesion')
       return { icono: 'alerta', texto: 'Vuelve a entrar para sincronizar' };
@@ -45,6 +51,12 @@ export class Sincronizacion {
   });
 
   constructor() {
+    // Lo que se supiera de la sesión anterior no vale para la nueva.
+    effect(() => {
+      this.sesion.bd();
+      this.ultimaVez.set(null);
+      this.fallo.set(null);
+    });
     // Al entrar, al volver la red y con cada cambio guardado.
     effect(() => {
       this.sesion.bd();

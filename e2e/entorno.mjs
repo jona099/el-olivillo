@@ -179,8 +179,12 @@ export async function movil(email) {
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   await p.goto(pagina.url);
+  if (process.env.CAPTURAS) {
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${process.env.CAPTURAS}/entrar.png` });
+  }
   await p.getByLabel('Email').fill(email);
-  await p.getByLabel('Contraseña').fill(CLAVE);
+  await p.getByLabel('Contraseña', { exact: true }).fill(CLAVE);
   await p.getByRole('button', { name: 'Entrar' }).click();
   await p.getByText('Al día').waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -193,6 +197,10 @@ export async function movil(email) {
     },
   };
 }
+
+/** Pulsa un botón de la pregunta que sale por encima. */
+export const responder = (p, boton) =>
+  p.getByRole('dialog').getByRole('button', { name: boton, exact: true }).click();
 
 export const visible = (localizador) => localizador.waitFor({ timeout: 15000 });
 

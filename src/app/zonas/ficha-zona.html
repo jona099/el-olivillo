@@ -19,49 +19,66 @@
 </div>
 
 @if (noExiste()) {
-  <p>Esta zona ya no existe.</p>
+  <app-vacio class="entra" icono="plano" titulo="Esta zona ya no existe." />
+} @else if (cargando()) {
+  <app-esqueleto [filas]="6" />
 } @else {
-  <p>Superficie: {{ textoSuperficie(superficie_m2()) }}</p>
+  <p class="pildoras">
+    @if (zona(); as z) {
+      <span class="pildora">
+        <span class="punto" [style.background]="tipo[z.tipo].color"></span>{{ tipo[z.tipo].nombre }}
+      </span>
+    }
+    <span class="pildora">Superficie: {{ textoSuperficie(superficie_m2()) }}</span>
+  </p>
 
   @if (id()) {
     <section>
-      <h2>Tareas pendientes</h2>
-      @if (parcela.puedeEditar()) {
-        <a mat-stroked-button routerLink="/tareas/nueva" [queryParams]="{ zona: id() }">
-          Nueva tarea aquí
-        </a>
-      }
-      <mat-nav-list>
-        @for (t of tareas(); track t.id) {
-          <a mat-list-item [routerLink]="['/tareas', t.id]" [queryParams]="{ zona: id() }">
-            <span matListItemTitle>{{ t.titulo }}</span>
-            <span matListItemLine>
-              {{ t.fecha | date: 'd MMM y' }}{{ t.repetir_cada ? ' · ' + repeticion(t) : '' }}
-            </span>
+      <div class="encabezado">
+        <h2>Tareas</h2>
+        @if (parcela.puedeEditar()) {
+          <a mat-stroked-button routerLink="/tareas/nueva" [queryParams]="{ zona: id() }">
+            Nueva tarea aquí
           </a>
-        } @empty {
-          <p>No hay tareas pendientes en esta zona.</p>
         }
-      </mat-nav-list>
+      </div>
+      @if (tareas().length) {
+        <mat-nav-list>
+          @for (t of tareas(); track t.id) {
+            <a mat-list-item [routerLink]="['/tareas', t.id]" [queryParams]="{ zona: id() }">
+              <span matListItemTitle>{{ t.titulo }}</span>
+              <span matListItemLine>
+                {{ t.fecha | date: 'd MMM y' }}{{ t.repetir_cada ? ' · ' + repeticion(t) : '' }}
+              </span>
+            </a>
+          }
+        </mat-nav-list>
+      } @else {
+        <p class="nada">No hay tareas pendientes en esta zona.</p>
+      }
     </section>
     <section>
-      <h2>Historial</h2>
-      @if (parcela.puedeEditar()) {
-        <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
-          Apuntar labor aquí
-        </a>
-      }
-      <mat-nav-list>
-        @for (l of labores(); track l.id) {
-          <a mat-list-item [routerLink]="['/labores', l.id]" [queryParams]="{ zona: id() }">
-            <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
-            <span matListItemTitle>{{ titulo(l) }}</span>
-            <span matListItemLine> {{ l.fecha | date: 'd MMM y' }}{{ detalle(l) }} </span>
+      <div class="encabezado">
+        <h2>Historial</h2>
+        @if (parcela.puedeEditar()) {
+          <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
+            Apuntar labor aquí
           </a>
-        } @empty {
-          <p>Todavía no hay labores en esta zona.</p>
         }
-      </mat-nav-list>
+      </div>
+      @if (labores().length) {
+        <mat-nav-list>
+          @for (l of labores(); track l.id) {
+            <a mat-list-item [routerLink]="['/labores', l.id]" [queryParams]="{ zona: id() }">
+              <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
+              <span matListItemTitle>{{ titulo(l) }}</span>
+              <span matListItemLine>{{ (l.fecha | date: 'd MMM y') + detalle(l) }}</span>
+            </a>
+          }
+        </mat-nav-list>
+      } @else {
+        <p class="nada">Todavía no hay labores en esta zona.</p>
+      }
     </section>
     <h2>Datos</h2>
   }
@@ -108,7 +125,7 @@
       <textarea matInput formControlName="nota" rows="3"></textarea>
     </mat-form-field>
     @if (parcela.puedeEditar()) {
-      <button mat-flat-button type="submit" [disabled]="guardando()">Guardar</button>
+      <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
     }
   </form>
 }

@@ -1,10 +1,14 @@
 <h1>Plano</h1>
 <div class="marco">
   <div #lienzo class="lienzo"></div>
+  @if (!cargado()) {
+    <div class="hueso velo" animate.leave="se-va"></div>
+  }
   <button
     mat-mini-fab
     type="button"
     class="ubicar"
+    [appOcupado]="ubicando()"
     (click)="ubicar()"
     aria-label="Ir a mi ubicación"
   >
@@ -54,9 +58,12 @@
       <a mat-stroked-button routerLink="/plano/contorno">Contorno</a>
     </div>
   }
+  @if (!zonas()) {
+    <app-esqueleto />
+  }
   <mat-nav-list aria-label="Zonas">
     @for (z of zonas(); track z.id) {
-      <a mat-list-item [routerLink]="['/zonas', z.id]">
+      <a mat-list-item class="entra" [style.--i]="$index" [routerLink]="['/zonas', z.id]">
         <span matListItemIcon class="muestra" [style.background]="tipos[z.tipo].color"></span>
         <span matListItemTitle>{{ z.nombre }}</span>
         <span matListItemLine>{{ textoSuperficie(z.superficie_m2) }}</span>

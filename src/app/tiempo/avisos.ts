@@ -5,11 +5,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import type { AvisosConfig } from '../core/bd-local';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Interfaz } from '../ui/interfaz';
+import { Ocupado } from '../ui/ocupado';
+import type { ConCambios } from '../ui/transiciones';
 import { AvisosMovil } from './avisos-movil';
 import { Previsiones } from './previsiones';
 
@@ -26,6 +28,7 @@ const umbral = (min: number, max: number) =>
     MatIconModule,
     MatInputModule,
     MatSlideToggleModule,
+    Ocupado,
   ],
   template: `
     <div class="titulo">
@@ -35,14 +38,14 @@ const umbral = (min: number, max: number) =>
       <h1>Avisos</h1>
     </div>
 
-    <section>
+    <section class="tarjeta entra">
       <h2>En este móvil</h2>
       @if (!movil.disponible) {
         <p>Este navegador no admite avisos. Instala la app en el móvil para recibirlos.</p>
       } @else if (movil.activo()) {
         <p>Activados. Llegan sobre las 8 de la mañana y las 8 de la tarde.</p>
         <div class="acciones">
-          <button mat-stroked-button type="button" [disabled]="ocupado()" (click)="probar()">
+          <button mat-stroked-button type="button" [appOcupado]="ocupado()" (click)="probar()">
             Enviar aviso de prueba
           </button>
           <button mat-button type="button" [disabled]="ocupado()" (click)="desactivar()">
@@ -53,7 +56,7 @@ const umbral = (min: number, max: number) =>
         <p>El móvil tiene bloqueados los avisos de esta app. Actívalos en sus ajustes.</p>
       } @else {
         <p>Desactivados.</p>
-        <button mat-flat-button type="button" [disabled]="ocupado()" (click)="activar()">
+        <button mat-flat-button type="button" [appOcupado]="ocupado()" (click)="activar()">
           Activar avisos
         </button>
       }
@@ -82,30 +85,11 @@ const umbral = (min: number, max: number) =>
       </mat-form-field>
       <mat-slide-toggle formControlName="tareas">Tareas de hoy y atrasadas</mat-slide-toggle>
       @if (parcela.puedeEditar()) {
-        <button mat-flat-button type="submit" [disabled]="guardando()">Guardar</button>
+        <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
       }
     </form>
   `,
   styles: `
-    .titulo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 16px -12px;
-    }
-    .titulo h1 {
-      margin: 0;
-    }
-    section {
-      margin-bottom: 24px;
-      padding: 20px 16px;
-      border-radius: 12px;
-      background: var(--color-superficie);
-    }
-    h2 {
-      margin: 0 0 8px;
-      font: var(--mat-sys-title-large);
-    }
     .acciones {
       display: flex;
       flex-wrap: wrap;
@@ -116,10 +100,10 @@ const umbral = (min: number, max: number) =>
     }
   `,
 })
-export class Avisos {
+export class Avisos implements ConCambios {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly avisos = inject(MatSnackBar);
+  private readonly ui = inject(Interfaz);
   private readonly previsiones = inject(Previsiones);
   protected readonly parcela = inject(ParcelaActiva);
   protected readonly movil = inject(AvisosMovil);
@@ -146,13 +130,28 @@ export class Avisos {
     });
   }
 
-  protected activar = () => this.hacer(() => this.movil.activar());
-  protected desactivar = () => this.hacer(() => this.movil.desactivar().then(() => null));
+  cambiosSinGuardar(): boolean {
+    return !this.guardando() && this.formulario.dirty;
+  }
+
+  protected activar = () =>
+    this.hacer(async () => {
+      const error = await this.movil.activar();
+      if (!error) this.ui.exito('Avisos activados en este móvil');
+      return error;
+    });
+  protected desactivar = async () => {
+    const si = await this.ui.confirmar({
+      titulo: '¿Desactivar los avisos?',
+      texto: 'Este móvil dejará de recibir heladas, lluvia, viento y tareas.',
+      aceptar: 'Desactivar',
+    });
+    if (si) await this.hacer(() => this.movil.desactivar().then(() => null));
+  };
   protected probar = () =>
     this.hacer(async () => {
       const error = await this.movil.probar();
-      if (!error)
-        this.avisos.open('Pedido. Debería llegar en unos segundos.', undefined, { duration: 5000 });
+      if (!error) this.ui.info('Pedido. Debería llegar en unos segundos.');
       return error;
     });
 
@@ -184,9 +183,10 @@ export class Avisos {
     try {
       await bd.guardar([{ tabla: 'avisos_config', fila }]);
       await this.router.navigateByUrl('/tiempo');
+      this.ui.exito('Avisos guardados');
     } catch {
       this.guardando.set(false);
-      this.avisos.open('No se ha guardado. Revisa si queda espacio en el móvil.', 'Cerrar');
+      this.ui.error('No se ha guardado. Revisa si queda espacio en el móvil.');
     }
   }
 }

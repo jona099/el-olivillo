@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { datos, movil, visible } from './entorno.mjs';
+import { datos, movil, responder, visible } from './entorno.mjs';
 
-const captura = (p, nombre) =>
-  process.env.CAPTURAS && p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
+const captura = async (p, nombre) => {
+  if (!process.env.CAPTURAS) return;
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
+};
 const elegir = async (p, campo, opcion) => {
+  const c = p.getByRole('combobox', { name: campo });
+  // Al centro, para que no quede debajo de la barra de secciones.
+  await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  // Mientras cambia la pantalla, el navegador no atiende los toques.
+  await p.waitForFunction(() => !document.documentElement.dataset.transicion);
   // El rótulo puede tapar el centro del campo; pulsarlo también lo abre.
-  await p.getByRole('combobox', { name: campo }).click({ force: true });
+  await c.click({ force: true });
   await p.getByRole('option', { name: opcion, exact: true }).click();
 };
 const sincronizar = async (p) => {
@@ -87,11 +95,18 @@ test('una tarea sin repetición queda hecha y se puede volver a dejar pendiente'
   await p.getByRole('link', { name: 'Arreglar la valla' }).click();
   await visible(p.getByText(/^Hecha el/));
   await p.reload();
+  // Salir con algo escrito pregunta antes de perderlo.
+  await p.getByLabel('Nota').fill('Llevar alambre');
+  await p.getByRole('link', { name: 'Plano' }).click();
+  await responder(p, 'Seguir aquí');
+  await visible(p.getByText(/^Hecha el/));
+  assert.equal(await p.getByLabel('Nota').inputValue(), 'Llevar alambre');
   await p.getByRole('button', { name: 'Volver a dejarla pendiente' }).click();
   await p.getByRole('button', { name: 'Guardar' }).click();
   await visible(p.getByRole('heading', { name: 'Hoy' }));
   await p.getByRole('link', { name: 'Arreglar la valla' }).click();
   await p.getByRole('button', { name: 'Borrar tarea' }).click();
+  await responder(p, 'Borrar');
   await visible(p.getByText('Tarea borrada. Sus labores se conservan.'));
   assert.deepEqual(errores, []);
 });

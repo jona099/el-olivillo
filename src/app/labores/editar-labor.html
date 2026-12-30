@@ -11,7 +11,9 @@
 </div>
 
 @if (noExiste()) {
-  <p>Esta labor ya no existe.</p>
+  <app-vacio class="entra" icono="labores" titulo="Esta labor ya no existe." />
+} @else if (cargando()) {
+  <app-esqueleto [filas]="6" />
 } @else {
   <form [formGroup]="formulario" (ngSubmit)="guardar()">
     <mat-form-field appearance="outline">
@@ -100,11 +102,16 @@
         multiple
         (change)="anadirFotos(archivos)"
       />
-      <button mat-stroked-button type="button" [disabled]="preparando()" (click)="archivos.click()">
+      <button
+        mat-stroked-button
+        type="button"
+        [appOcupado]="preparando()"
+        (click)="archivos.click()"
+      >
         <mat-icon svgIcon="camara" aria-hidden="true" />
-        {{ preparando() ? 'Preparando…' : 'Añadir fotos' }}
+        Añadir fotos
       </button>
-      <button mat-flat-button type="submit" [disabled]="preparando() || guardando()">
+      <button mat-flat-button type="submit" [disabled]="preparando()" [appOcupado]="guardando()">
         Guardar
       </button>
     }

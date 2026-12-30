@@ -10,8 +10,11 @@ import { rutaFoto } from '../core/sincronizar';
   template: `
     @if (url()) {
       <img [src]="url()" alt="Foto de la labor" />
+    } @else if (fallo()) {
+      <span>Se verá con cobertura</span>
     } @else {
-      <span>{{ fallo() ? 'Se verá con cobertura' : 'Cargando…' }}</span>
+      <span class="solo-lector">Cargando…</span>
+      <span class="hueso"></span>
     }
   `,
   styles: `
@@ -19,9 +22,9 @@ import { rutaFoto } from '../core/sincronizar';
       display: grid;
       place-items: center;
       aspect-ratio: 1;
-      border-radius: 12px;
+      border-radius: 16px;
       overflow: hidden;
-      background: var(--mat-sys-surface-container-high);
+      background: var(--color-relleno);
       font: var(--mat-sys-body-small);
       text-align: center;
     }
@@ -29,6 +32,17 @@ import { rutaFoto } from '../core/sincronizar';
       width: 100%;
       height: 100%;
       object-fit: cover;
+      animation: aparece 260ms ease-out;
+    }
+    .hueso {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+    @keyframes aparece {
+      from {
+        opacity: 0;
+      }
     }
   `,
 })

@@ -1,10 +1,15 @@
 .marco {
   position: relative;
-  margin: 0 -16px 16px;
+  margin: 0 0 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 28px;
+  overflow: hidden;
+  // Leaflet usa capas muy altas: que no tapen la cabecera ni la barra.
+  isolation: isolate;
 }
 
 .lienzo {
-  height: 60dvh;
+  height: 50dvh;
   min-height: 320px;
   background: var(--color-superficie);
 }
@@ -12,8 +17,21 @@
 .ubicar {
   position: absolute;
   right: 12px;
-  bottom: 32px;
+  bottom: 34px;
   z-index: 500;
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  z-index: 1100;
+  border-radius: 0;
+  pointer-events: none;
+
+  &.se-va {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
 }
 
 .acciones {
@@ -26,8 +44,7 @@
 .muestra {
   width: 24px;
   height: 24px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 6px;
+  border-radius: 50%;
 }
 
 a[target] {
