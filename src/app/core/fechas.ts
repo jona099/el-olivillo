@@ -27,6 +27,17 @@ export function fechaCorta(fecha: string): string {
   });
 }
 
+export function nombreDia(fecha: string, dia: string): string {
+  if (fecha === dia) return 'Hoy';
+  if (fecha === sumar(dia, 1, 'dias')) return 'Mañana';
+  const nombre = new Date(`${fecha}T00:00:00Z`).toLocaleDateString('es-ES', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+  });
+  return nombre[0].toUpperCase() + nombre.slice(1).replace(',', '');
+}
+
 /** Cuándo vuelve a tocar una tarea hecha en `hecha`, o null si no se repite. */
 export function siguiente(
   tarea: Pick<Tarea, 'inicio' | 'fecha' | 'repetir_cada' | 'repetir_unidad' | 'repetir_desde'>,

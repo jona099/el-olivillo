@@ -9,6 +9,7 @@ class Servidor {
     zonas: new Map(),
     labores: new Map(),
     fotos: new Map(),
+    avisos_config: new Map(),
     tareas: new Map(),
     tareas_hechas: new Map(),
   };

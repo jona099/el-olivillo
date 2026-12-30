@@ -472,6 +472,11 @@
     // },
   },
 
+  "functions": {
+    // La llama la base de datos con un turno de un solo uso, sin sesión de usuario.
+    "avisos": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

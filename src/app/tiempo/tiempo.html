@@ -1,0 +1,86 @@
+<h1>Tiempo</h1>
+
+@if (previsiones.punto() === null) {
+  <p>
+    Para ver la previsión falta el contorno de la finca.
+    <a routerLink="/plano/contorno">Añadir contorno</a>
+  </p>
+}
+
+@if (dias().length) {
+  <section class="tarjeta">
+    <h2>Alertas</h2>
+    @for (a of previsiones.alertas(); track a.tipo + a.fecha) {
+      <p class="alerta">
+        <mat-icon [svgIcon]="a.tipo" aria-hidden="true" />
+        <span>{{ nombreDia(a.fecha) }}: {{ a.texto }}</span>
+      </p>
+    } @empty {
+      <p>Ninguna en los próximos días.</p>
+    }
+    <a mat-stroked-button routerLink="/tiempo/avisos">Configurar avisos</a>
+  </section>
+
+  @for (d of dias(); track d.fecha) {
+    <details class="tarjeta">
+      <summary>
+        <mat-icon [svgIcon]="d.cielo.icono" aria-hidden="true" />
+        <span class="dia">
+          <strong>{{ nombreDia(d.fecha) }}</strong>
+          <span class="detalle">{{ d.cielo.texto }}</span>
+        </span>
+        <span class="datos">
+          <span>{{ d.min | number: '1.0-0' }}° / {{ d.max | number: '1.0-0' }}°</span>
+          <span class="detalle">
+            {{ d.lluvia | number: '1.0-1' }} mm · {{ d.viento | number: '1.0-0' }} km/h
+          </span>
+        </span>
+      </summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Temp.</th>
+            <th scope="col">Lluvia</th>
+            <th scope="col">Rachas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of d.horas; track h.hora) {
+            <tr>
+              <th scope="row">{{ h.hora }}</th>
+              <td>{{ h.temperatura | number: '1.0-0' }}°</td>
+              <td>{{ h.lluvia | number: '1.0-1' }} mm ({{ h.probabilidad ?? 0 }} %)</td>
+              <td>{{ h.viento | number: '1.0-0' }} km/h</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
+  <p class="pie">
+    Rachas máximas de viento. Actualizado el
+    {{ previsiones.guardada()!.recibido | date: "d MMM 'a las' H:mm" }}.
+    @if (previsiones.fallo()) {
+      No se ha podido actualizar.
+    }
+    <br />Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
+  </p>
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="previsiones.cargando()"
+    (click)="previsiones.actualizar(true)"
+  >
+    {{ previsiones.cargando() ? 'Actualizando…' : 'Actualizar' }}
+  </button>
+} @else if (previsiones.punto()) {
+  @if (previsiones.cargando()) {
+    <p>Descargando la previsión…</p>
+  } @else {
+    <p>No hay previsión guardada. Hace falta cobertura para descargarla.</p>
+    <button mat-stroked-button type="button" (click)="previsiones.actualizar(true)">
+      Reintentar
+    </button>
+  }
+}

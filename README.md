@@ -25,3 +25,10 @@ Las tablas están en `supabase/migrations/`; se aplican con `npx supabase@latest
 Para los scripts de alta, copia antes `.env.example` como `.env.local` y rellénalo.
 
 Cada cambio en `main` se comprueba y se publica en GitHub Pages.
+
+## Avisos en el móvil
+
+La función `supabase/functions/avisos` los envía. La base de datos la llama a las 8 y a las 20 h.
+Necesita las claves `VAPID_PUBLICA` y `VAPID_PRIVADA` en los secretos de Supabase; la pública es
+también la de `src/app/core/entorno.ts`. Si se cambian, hay que volver a activar los avisos en cada
+móvil. Se publica con `npx supabase@latest functions deploy avisos --remote --use-api`.

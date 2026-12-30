@@ -22,12 +22,47 @@ export const datos = {
   })),
   recintos: new Map(),
   zonas: new Map(),
+  avisos_config: new Map(),
   tareas: new Map(),
   tareas_hechas: new Map(),
   labores: new Map(),
   fotos: new Map(),
 };
 export const archivos = new Map();
+/** Móviles dados de alta en los avisos (dirección → usuario) y funciones pedidas al servidor. */
+export const suscripciones = new Map();
+export const llamadas = [];
+
+/** Siete días desde hoy: mañana hiela y pasado llueve. */
+function prevision() {
+  const dos = (n) => String(n).padStart(2, '0');
+  const dias = [...Array(7).keys()].map((i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+  });
+  const horas = dias.flatMap((d) => [...Array(24).keys()].map((h) => `${d}T${dos(h)}:00`));
+  const igual = (v) => horas.map(() => v);
+  return {
+    hourly: {
+      time: horas,
+      temperature_2m: igual(7.4),
+      precipitation: igual(0.2),
+      precipitation_probability: igual(30),
+      wind_gusts_10m: igual(18),
+      weather_code: igual(2),
+    },
+    daily: {
+      time: dias,
+      weather_code: [0, 2, 63, 45, 3, 95, 71],
+      temperature_2m_max: [12, 9, 11, 13, 14, 12, 6],
+      temperature_2m_min: [3, -2.4, 4, 5, 6, 4, 1],
+      precipitation_sum: [0, 0, 14.2, 0, 0, 3, 2],
+      precipitation_probability_max: [0, 5, 90, 10, 10, 60, 50],
+      wind_gusts_10m_max: [20, 18, 35, 12, 22, 39, 25],
+    },
+  };
+}
 const CORS = { 'access-control-allow-origin': '*' };
 // Cuadrado de unos 100 × 100 m en mitad de La Mancha.
 const CATASTRO = `<F xmlns:gml="g" xmlns:cp="c"><cp:areaValue>9600</cp:areaValue><gml:PolygonPatch><gml:exterior>
@@ -71,6 +106,16 @@ export function atender(pedido) {
     const archivo =
       archivos.get(ruta.replace(/^(authenticated\/)?(fotos\/)?/, 'fotos/')) ?? archivos.get(ruta);
     return archivo ? { body: FOTO, contentType: 'image/jpeg' } : { status: 404, json: {} };
+  }
+  if (resto[0] === 'rpc') {
+    llamadas.push(resto[1]);
+    return { status: 204 };
+  }
+  if (resto[0] === 'push_suscripciones') {
+    if (pedido.method() === 'DELETE')
+      suscripciones.delete(url.searchParams.get('endpoint').replace('eq.', ''));
+    else suscripciones.set(pedido.postDataJSON().endpoint, autor);
+    return { status: 201 };
   }
   const tabla = datos[resto[0]];
   if (Array.isArray(tabla)) return { json: tabla };
@@ -123,6 +168,11 @@ export async function movil(email) {
     estado.sinRed
       ? r.abort('internetdisconnected')
       : r.fulfill({ body: CATASTRO, contentType: 'text/xml', headers: CORS }),
+  );
+  await contexto.route('https://api.open-meteo.com/**', (r) =>
+    estado.sinRed
+      ? r.abort('internetdisconnected')
+      : r.fulfill({ json: prevision(), headers: CORS }),
   );
   const p = await contexto.newPage();
   p.setDefaultTimeout(15000);

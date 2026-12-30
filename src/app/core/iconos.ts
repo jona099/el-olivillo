@@ -26,6 +26,15 @@ import {
   mdiSpray,
   mdiTractorVariant,
   mdiWaterOutline,
+  mdiWeatherCloudy,
+  mdiWeatherFog,
+  mdiWeatherLightning,
+  mdiWeatherPartlyCloudy,
+  mdiWeatherRainy,
+  mdiWeatherSnowy,
+  mdiWeatherSunny,
+  mdiWeatherWindy,
+  mdiSnowflake,
 } from '@mdi/js';
 
 /** Los iconos van dentro del código para que se vean también sin cobertura. */
@@ -53,6 +62,15 @@ const ICONOS: Record<string, string> = {
   cosecha: mdiBasketOutline,
   gasto: mdiCashMinus,
   tractor: mdiTractorVariant,
+  sol: mdiWeatherSunny,
+  'sol-nubes': mdiWeatherPartlyCloudy,
+  nubes: mdiWeatherCloudy,
+  niebla: mdiWeatherFog,
+  lluvia: mdiWeatherRainy,
+  nieve: mdiWeatherSnowy,
+  tormenta: mdiWeatherLightning,
+  viento: mdiWeatherWindy,
+  helada: mdiSnowflake,
   otra: mdiNotebookEditOutline,
 };
 

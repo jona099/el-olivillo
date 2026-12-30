@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { Sincronizacion } from '../core/sincronizacion';
+import { AvisosMovil } from '../tiempo/avisos-movil';
 
 @Component({
   selector: 'app-cuenta',
@@ -35,6 +36,7 @@ export class Cuenta {
   private readonly avisos = inject(MatSnackBar);
   protected readonly sesion = inject(Sesion);
   protected readonly sincronizacion = inject(Sincronizacion);
+  private readonly avisosMovil = inject(AvisosMovil);
   protected readonly parcela = inject(ParcelaActiva);
 
   protected readonly confirmarSalida = signal(false);
@@ -73,6 +75,7 @@ export class Cuenta {
       this.confirmarSalida.set(true);
       return;
     }
+    await this.avisosMovil.desactivar().catch(() => undefined);
     await this.sesion.salir();
   }
 }

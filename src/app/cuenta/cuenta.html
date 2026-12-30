@@ -42,6 +42,11 @@
 </section>
 
 <section>
+  <h2>Avisos</h2>
+  <a mat-stroked-button routerLink="/tiempo/avisos">Configurar avisos</a>
+</section>
+
+<section>
   <h2>Cambiar contraseña</h2>
   <form [formGroup]="formulario" (ngSubmit)="cambiarClave()">
     <input hidden type="email" autocomplete="username" [value]="sesion.usuario()?.email" readonly />

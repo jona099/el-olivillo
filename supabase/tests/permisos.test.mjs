@@ -27,7 +27,13 @@ before(async () => {
   // Lo mínimo que Supabase trae ya creado.
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
-    create schema auth; create schema storage;
+    create schema auth; create schema storage; create schema net; create schema cron;
+    create table net.pedidos (url text, body jsonb);
+    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int)
+      returns bigint language sql as $$ insert into net.pedidos values (url, body) returning 1 $$;
+    create table cron.trabajos (orden text);
+    create function cron.schedule(nombre text, cuando text, orden text)
+      returns bigint language sql as $$ insert into cron.trabajos values (orden) returning 1 $$;
     grant usage on schema auth, storage, public to anon, authenticated, service_role;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable
@@ -181,4 +187,81 @@ test('las tareas siguen las mismas reglas', async () => {
   }
   await assert.rejects(como(LUIS, hecha(P1)), /row-level security/);
   await assert.rejects(como(LUIS, tarea('gen_random_uuid()', P1)), /row-level security/);
+});
+
+test('avisos: cada uno ve sus móviles y solo el servidor puede enviarlos', async () => {
+  const fcm = 'https://fcm.googleapis.com/fcm/send/abc';
+  const alta = (endpoint) =>
+    `insert into push_suscripciones (endpoint, p256dh, auth) values ('${endpoint}', 'k', 'a')`;
+  await como(ANA, alta(fcm));
+  await assert.rejects(como(ANA, alta('https://malo.test/x')), /check constraint/);
+  await assert.rejects(
+    como(ANA, alta('https://malo.test/fcm.googleapis.com/')),
+    /check constraint/,
+  );
+  assert.equal((await como(LUIS, 'select * from push_suscripciones')).length, 0);
+  assert.equal((await como(LUIS, 'delete from push_suscripciones returning id')).length, 0);
+  await assert.rejects(
+    como(
+      LUIS,
+      `insert into push_suscripciones (usuario_id, endpoint, p256dh, auth)
+      values ('${ANA}', '${fcm}2', 'k', 'a')`,
+    ),
+    /row-level security/,
+  );
+
+  const config = (id, parcela) =>
+    `insert into avisos_config (id, parcela_id, helada_c) values ('${id}', '${parcela}', -1.5)`;
+  await como(ANA, config(P1, P1));
+  await assert.rejects(como(LUIS, config(P1, P1)), /row-level security/);
+  await assert.rejects(como(ANA, config(L1, P1)), /constraint/);
+
+  // Prueba: hace falta un móvil, y no se puede repetir sin parar.
+  await assert.rejects(como(LUIS, 'select probar_aviso()'), /no tiene los avisos/);
+  await como(ANA, 'select probar_aviso()');
+  await assert.rejects(como(ANA, 'select probar_aviso()'), /Espera/);
+  for (const [f, rol] of [
+    ['probar_aviso()', 'anon'],
+    ['avisos_por_enviar(gen_random_uuid())', 'authenticated'],
+    [`anotar_avisos('[]', '{}')`, 'authenticated'],
+    ['privado.lanzar_avisos()', 'authenticated'],
+  ])
+    await assert.rejects(como(ANA, `select ${f}`, rol), /permission denied/);
+
+  // El turno sirve una vez.
+  const [{ body }] = (await db.query('select body from net.pedidos')).rows;
+  const gastar = async (turno) =>
+    (await como(null, `select avisos_por_enviar('${turno}') r`, 'service_role'))[0].r;
+  const prueba = await gastar(body.turno);
+  assert.equal(prueba.prueba, true);
+  assert.deepEqual(
+    prueba.destinos.map((d) => d.usuario_id),
+    [ANA],
+  );
+  assert.equal(await gastar(body.turno), null);
+  assert.equal(await gastar(L1), null);
+
+  // Envío programado: datos completos, y lo anotado no se repite.
+  const programado = async () => {
+    await db.exec('delete from net.pedidos; select privado.lanzar_avisos()');
+    return gastar((await db.query('select body from net.pedidos')).rows[0].body.turno);
+  };
+  await db.exec(`update tareas set fecha = current_date - 1 where parcela_id = '${P1}'`);
+  const [d] = (await programado()).destinos;
+  assert.equal(d.config.helada_c, -1.5);
+  assert.deepEqual([d.tareas.length, d.suscripciones.length, d.enviados], [1, 1, []]);
+  await como(
+    null,
+    `select anotar_avisos('[{"usuario_id":"${ANA}","parcela_id":"${P1}","clave":"x"}]',
+    '{}')`,
+    'service_role',
+  );
+  assert.deepEqual((await programado()).destinos[0].enviados, ['x']);
+  await como(
+    null,
+    `select anotar_avisos('[]', array['${d.suscripciones[0].id}']::uuid[])`,
+    'service_role',
+  );
+  assert.deepEqual((await programado()).destinos, []);
+  await db.exec((await db.query('select orden from cron.trabajos')).rows[0].orden);
 });

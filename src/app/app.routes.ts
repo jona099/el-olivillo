@@ -28,6 +28,11 @@ export const routes: Routes = [
       { path: 'tareas', loadComponent: () => import('./tareas/tareas').then((m) => m.Tareas) },
       { path: 'tareas/nueva', loadComponent: editarTarea },
       { path: 'tareas/:id', loadComponent: editarTarea },
+      { path: 'tiempo', loadComponent: () => import('./tiempo/tiempo').then((m) => m.Tiempo) },
+      {
+        path: 'tiempo/avisos',
+        loadComponent: () => import('./tiempo/avisos').then((m) => m.Avisos),
+      },
       { path: 'plano', loadComponent: () => import('./plano/plano').then((m) => m.Plano) },
       {
         path: 'plano/contorno',

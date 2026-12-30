@@ -1,0 +1,85 @@
+.tarjeta {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+h2 {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-large);
+}
+
+.alerta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  color: var(--color-acento);
+  font-weight: 500;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.tarjeta a {
+  margin-top: 8px;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.dia,
+.datos {
+  display: flex;
+  flex-direction: column;
+}
+
+.dia {
+  flex: 1;
+}
+
+.datos {
+  text-align: right;
+}
+
+.detalle,
+.pie {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font: var(--mat-sys-body-medium);
+}
+
+th,
+td {
+  padding: 6px 0;
+  text-align: right;
+
+  &:first-child {
+    text-align: left;
+  }
+}
+
+tbody tr {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}

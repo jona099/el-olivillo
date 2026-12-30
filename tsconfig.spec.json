@@ -3,7 +3,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals"],
+    // Las funciones de Supabase (Deno) importan con la extensión .ts
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src/preparar-pruebas.ts", "src/**/*.d.ts", "src/**/*.spec.ts"]
 }
