@@ -196,7 +196,12 @@ export async function movil(email) {
       : r.fulfill({ json: lluviaPasada(r.request().url()), headers: CORS }),
   );
   const p = await contexto.newPage();
-  p.setDefaultTimeout(15000);
+  // LENTO=4 frena el procesador cuatro veces, para encontrar carreras que solo salen en GitHub.
+  if (process.env.LENTO) {
+    const cdp = await contexto.newCDPSession(p);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.LENTO) });
+  }
+  p.setDefaultTimeout(ESPERA_MS);
   const errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   await p.goto(pagina.url);
@@ -212,6 +217,8 @@ export async function movil(email) {
   return {
     p,
     errores,
+    /** La red parece estar pero no llega nada, y el móvil no avisa cuando vuelve. */
+    cobertura: (hay) => (estado.sinRed = !hay),
     red: async (hay) => {
       estado.sinRed = !hay;
       await contexto.setOffline(!hay);
@@ -264,7 +271,7 @@ export async function guardar(p, campos = {}) {
   for (const [campo, valor] of Object.entries(campos))
     await p.getByLabel(campo, { exact: true }).fill(valor);
   await p.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await p.getByRole('heading', { level: 1 }).first().waitFor();
+  await p.locator('.guardar').waitFor({ state: 'detached' });
   await quieta(p);
 }
 
@@ -308,7 +315,8 @@ export function crearZona(cambios) {
   datos.recintos.set(zona.id, { ...zona, referencia: null });
 }
 
-export const visible = (localizador) => localizador.waitFor({ timeout: 15000 });
+const ESPERA_MS = 15000 * Number(process.env.LENTO ?? 1);
+export const visible = (localizador) => localizador.waitFor({ timeout: ESPERA_MS });
 
 before(async () => {
   pagina = await servir();

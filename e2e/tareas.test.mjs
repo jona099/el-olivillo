@@ -100,3 +100,17 @@ test('una tarea sin repetición queda hecha y se puede volver a dejar pendiente'
   await visible(p.getByText('Tarea borrada. Sus labores se conservan.'));
   assert.deepEqual(errores, []);
 });
+
+test('si la red parece estar pero no llega, lo guardado se sube solo al volver', async () => {
+  const ana = await movil('ana@prueba.test');
+  const { p } = ana;
+  ana.cobertura(false);
+  await p.getByRole('navigation').getByRole('link', { name: 'Tareas' }).click();
+  await p.getByRole('link', { name: 'Nueva tarea' }).click();
+  await p.getByLabel('Qué hay que hacer').fill('Sin cobertura de verdad');
+  await p.getByRole('button', { name: 'Guardar' }).click();
+  await visible(p.getByText('Sin subir, 1 pendiente'));
+  ana.cobertura(true);
+  await visible(p.getByText('Al día'));
+  assert.ok([...datos.tareas.values()].some((t) => t.titulo === 'Sin cobertura de verdad'));
+});

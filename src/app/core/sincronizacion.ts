@@ -6,6 +6,9 @@ import { Sesion } from './sesion';
 import { descartarRechazados, sincronizar } from './sincronizar';
 
 const CADA_MS = 3 * 60_000;
+/** Tras un fallo se insiste pronto y luego cada vez más espaciado, hasta un minuto. */
+const REINTENTO_MS = 4_000;
+const REINTENTO_MAX_MS = 60_000;
 
 /** Decide cuándo sincronizar y resume el estado para mostrarlo. */
 @Injectable({ providedIn: 'root' })
@@ -29,6 +32,8 @@ export class Sincronizacion {
   private readonly fallo = signal<'sesion' | 'servidor' | null>(null);
   readonly ultimaVez = signal<Date | null>(null);
   private repetir = false;
+  private fallos = 0;
+  private reintento?: ReturnType<typeof setTimeout>;
 
   private readonly parcelas = enVivo((bd) => bd.parcelas.count(), undefined);
   /** Móvil recién estrenado: todavía no se sabe si hay datos o no. */
@@ -62,6 +67,7 @@ export class Sincronizacion {
       this.sesion.bd();
       this.conexion.enLinea();
       this.cola();
+      this.fallos = 0;
       untracked(() => void this.ahora());
     });
     this.documento.addEventListener('visibilitychange', () => {
@@ -78,6 +84,7 @@ export class Sincronizacion {
       this.repetir = true;
       return;
     }
+    clearTimeout(this.reintento);
     this.enCurso.set(true);
     try {
       do {
@@ -86,9 +93,18 @@ export class Sincronizacion {
         await sincronizar(bd, this.remoto);
       } while (this.repetir && this.sesion.bd() === bd);
       this.fallo.set(null);
+      this.fallos = 0;
       this.ultimaVez.set(new Date());
     } catch (e) {
-      if (this.sesion.bd() === bd) this.fallo.set(e instanceof SinSesion ? 'sesion' : 'servidor');
+      if (this.sesion.bd() !== bd) return;
+      const sesion = e instanceof SinSesion;
+      this.fallo.set(sesion ? 'sesion' : 'servidor');
+      // En el campo el móvil suele creer que hay red cuando no llega nada, y no avisa al volver.
+      if (!sesion)
+        this.reintento = setTimeout(
+          () => void this.ahora(),
+          Math.min(REINTENTO_MS * 2 ** this.fallos++, REINTENTO_MAX_MS),
+        );
     } finally {
       this.enCurso.set(false);
       // Se cambió de usuario durante la pasada.
