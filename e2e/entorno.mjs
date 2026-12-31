@@ -226,9 +226,12 @@ export async function movil(email) {
   };
 }
 
-/** Pulsa un botón de la pregunta que sale por encima. */
-export const responder = (p, boton) =>
-  p.getByRole('dialog').getByRole('button', { name: boton, exact: true }).click();
+/** Pulsa un botón de la pregunta que sale por encima y espera a que se cierre: hasta entonces no se
+ * puede escribir en lo que hay debajo. */
+export async function responder(p, boton) {
+  await p.getByRole('dialog').getByRole('button', { name: boton, exact: true }).click();
+  await p.locator('dialog[open][aria-labelledby=pregunta-titulo]').waitFor({ state: 'detached' });
+}
 
 /** Guarda una imagen de la pantalla si se ha pedido con CAPTURAS. */
 export async function captura(p, nombre) {
