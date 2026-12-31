@@ -16,7 +16,9 @@ import type { Fila } from '../core/bd-local';
 import { hoy } from '../core/fechas';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Cabecera } from '../ui/cabecera';
 import { Esqueleto } from '../ui/esqueleto';
+import { todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
 import type { ConCambios } from '../ui/transiciones';
@@ -27,19 +29,24 @@ import { FICHAS } from './fichas';
 /** Crear, ver y cambiar cualquiera de los registros descritos en fichas.ts. */
 @Component({
   selector: 'app-ficha',
-  imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, Campos, Esqueleto, Ocupado, Vacio],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatIconModule,
+    Cabecera,
+    Campos,
+    Esqueleto,
+    Ocupado,
+    Vacio,
+  ],
   template: `
-    <div class="titulo">
-      <button mat-icon-button type="button" (click)="volver()" aria-label="Volver">
-        <mat-icon svgIcon="volver" />
-      </button>
-      <h1>{{ id() ? ficha().titulo : ficha().nueva }}</h1>
+    <app-cabecera [titulo]="id() ? ficha().titulo : ficha().nueva" [alVolver]="volver">
       @if (fila() && ficha().borrar && parcela.puedeEditar()) {
         <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar">
           <mat-icon svgIcon="borrar" />
         </button>
       }
-    </div>
+    </app-cabecera>
     @if (noExiste()) {
       <app-vacio class="entra" icono="info" titulo="Esto ya no existe." />
     } @else if (cargando()) {
@@ -47,11 +54,13 @@ import { FICHAS } from './fichas';
     } @else if (grupo(); as g) {
       <form [formGroup]="g" (ngSubmit)="guardar()">
         <app-campos [campos]="campos()" [grupo]="g" />
-        @if (parcela.puedeEditar()) {
-          <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
-        }
         @if (fila(); as f) {
           <p class="apagado">Apuntado por {{ parcela.nombreDe(f.creado_por) }}</p>
+        }
+        @if (parcela.puedeEditar()) {
+          <div class="guardar">
+            <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
+          </div>
         }
       </form>
     }
@@ -149,9 +158,9 @@ export class PantallaFicha implements OnInit, ConCambios {
     return !this.guardando() && !!this.grupo()?.dirty;
   }
 
-  protected volver(): void {
+  protected readonly volver = (): void => {
     void this.router.navigateByUrl(this.ficha().volver(this.ocultos));
-  }
+  };
 
   protected async guardar(): Promise<void> {
     const ficha = this.ficha();
@@ -160,8 +169,7 @@ export class PantallaFicha implements OnInit, ConCambios {
     const previa = this.fila();
     const parcela_id = previa?.parcela_id ?? this.parcela.parcela()?.id;
     if (!g || !bd || !parcela_id || this.guardando()) return;
-    g.markAllAsTouched();
-    if (g.invalid) return this.ui.error('Falta algún dato. Está marcado en el formulario.');
+    if (!todoBien(g, this.ui)) return;
     const v = { ...leerGrupo(this.campos(), g), ...this.ocultos };
     if (ficha.tabla === 'mantenimientos' && !v['cada_meses'] && !v['cada_horas'])
       return this.ui.error('Pon cada cuántos meses o cada cuántas horas toca.');

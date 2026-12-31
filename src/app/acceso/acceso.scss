@@ -1,0 +1,221 @@
+:host {
+  display: grid;
+  min-height: 100dvh;
+  background: var(--color-tierra);
+  color: var(--color-sobre-primario);
+}
+
+picture {
+  grid-area: 1 / 1;
+  height: 52svh;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 78%;
+    animation: acerca 1400ms var(--curva) backwards;
+  }
+
+  // El suelo de la foto se hunde en la tierra donde se apoya el formulario.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(52svh + 1px);
+    background: linear-gradient(
+      rgb(47 38 22 / 42%),
+      rgb(47 38 22 / 26%) 40%,
+      rgb(58 42 29 / 8%) 66%,
+      var(--color-tierra)
+    );
+  }
+}
+
+.suelo {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: auto;
+  text-align: center;
+  animation: asoma 700ms 120ms var(--curva) backwards;
+
+  img {
+    filter: drop-shadow(0 2px 10px rgb(47 38 22 / 45%));
+  }
+
+  h1 {
+    margin-top: 2px;
+    font-size: 40px;
+    text-shadow: 0 1px 14px rgb(47 38 22 / 60%);
+  }
+
+  p {
+    max-width: 270px;
+    margin: 6px 0 0;
+    font-size: 16.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-shadow: 0 1px 10px rgb(47 38 22 / 80%);
+    text-wrap: balance;
+  }
+}
+
+form {
+  gap: 16px;
+  margin-top: 36px;
+  animation: brota 620ms 160ms var(--curva) backwards;
+}
+
+button[type='submit'] {
+  --mat-button-filled-container-color: var(--color-ocre);
+  --mat-button-filled-label-text-color: var(--color-tierra);
+  --mat-button-filled-ripple-color: rgb(58 42 29 / 14%);
+
+  margin-top: 8px;
+  color: var(--color-tierra);
+
+  &:active {
+    --mat-button-filled-container-color: #d29f41;
+  }
+}
+
+.rechazo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f6dfcc;
+  color: #6f3b1f;
+  font-weight: 600;
+  line-height: 1.35;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+// Los fallos de cada campo se leen sobre la tierra.
+form ::ng-deep {
+  .rotulo {
+    font-weight: 600;
+  }
+
+  .hace-falta {
+    display: none;
+  }
+
+  .fallo {
+    color: #f3c9a6;
+  }
+
+  .caja {
+    border-color: transparent;
+    border-bottom-color: var(--color-ocre);
+    background: var(--color-superficie);
+    color: var(--color-primario-oscuro);
+  }
+
+  .caja:focus-within {
+    box-shadow: 0 0 0 3px rgb(226 180 92 / 55%);
+  }
+
+  .con-fallo .caja {
+    background: #fbe9da;
+  }
+}
+
+details {
+  margin-top: 12px;
+  font-size: 15px;
+
+  summary {
+    min-height: 44px;
+    line-height: 44px;
+    color: #ecdcbd;
+    font-weight: 600;
+    text-align: center;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 16px 18px 16px 34px;
+    border-radius: 16px;
+    background: rgb(255 255 255 / 9%);
+  }
+
+  li::marker {
+    color: var(--color-ocre);
+  }
+}
+
+// En pantallas anchas la foto ocupa todo y la tierra, un lateral.
+@media (min-width: 840px) {
+  :host {
+    grid-template-columns: 1fr minmax(420px, 34%);
+  }
+
+  picture,
+  picture::after {
+    height: 100dvh;
+  }
+
+  picture::after {
+    width: calc(100% - max(420px, 34%) + 1px);
+    background: linear-gradient(90deg, transparent 60%, var(--color-tierra));
+  }
+
+  .suelo {
+    grid-area: 1 / 2;
+    justify-content: center;
+    padding-inline: 40px;
+  }
+
+  header {
+    margin-bottom: 0;
+  }
+}
+
+@keyframes acerca {
+  from {
+    scale: 1.08;
+    opacity: 0;
+  }
+}
+
+@keyframes asoma {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes brota {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}

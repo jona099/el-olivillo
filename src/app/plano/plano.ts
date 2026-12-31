@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { Router, RouterLink } from '@angular/router';
 import type { Polygon } from 'geojson';
 import * as L from 'leaflet';
@@ -24,7 +23,9 @@ import { caja, partes, puntosRotulo, superficie, textoSuperficie, unir } from '.
 import { ZOOM_MAXIMO, guardarOrtofoto, tesela } from '../core/ortofoto';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Cabecera } from '../ui/cabecera';
 import { Esqueleto } from '../ui/esqueleto';
+import { type Fila, ListaFilas } from '../ui/filas';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
 import { TIPO_ZONA } from '../zonas/tipos';
@@ -59,7 +60,7 @@ class Ortofoto extends L.GridLayer {
 
 @Component({
   selector: 'app-plano',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatListModule, Esqueleto, Ocupado],
+  imports: [RouterLink, MatButtonModule, MatIconModule, Cabecera, Esqueleto, ListaFilas, Ocupado],
   templateUrl: './plano.html',
   styleUrl: './plano.scss',
 })
@@ -80,6 +81,15 @@ export class Plano implements OnDestroy {
     this.todasLasZonas()
       ?.filter((z) => !z.borrado_en)
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+  );
+  protected readonly filas = computed<Fila[]>(() =>
+    (this.zonas() ?? []).map((z) => ({
+      id: z.id,
+      enlace: ['/zonas', z.id],
+      color: TIPO_ZONA[z.tipo].color,
+      titulo: z.nombre,
+      linea: textoSuperficie(z.superficie_m2),
+    })),
   );
   private readonly todosLosRecintos = enVivo((bd) => bd.recintos.toArray(), undefined);
   private readonly recintos = computed(() => this.todosLosRecintos()?.filter((r) => !r.borrado_en));

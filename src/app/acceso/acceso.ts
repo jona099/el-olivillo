@@ -1,123 +1,75 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { Sesion } from '../core/sesion';
+import { Campo } from '../ui/campo';
 import { Ocupado } from '../ui/ocupado';
 
+/** El olivar arriba y, bajo tierra, el formulario. */
 @Component({
   selector: 'app-acceso',
-  imports: [
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    Ocupado,
-  ],
+  imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, Campo, Ocupado],
   template: `
-    <div class="portada"><img src="icons/logo-blanco.svg" width="190" height="190" alt="" /></div>
-    <form [formGroup]="formulario" (ngSubmit)="entrar()">
-      <h1>Bienvenido a la finca</h1>
-      <p class="lema">Entra con tu email y tu contraseña.</p>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username" />
-        <mat-error>Escribe tu email.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Contraseña</mat-label>
-        <input
-          matInput
-          [type]="visible() ? 'text' : 'password'"
-          formControlName="clave"
-          autocomplete="current-password"
-        />
-        <button
-          mat-icon-button
-          matSuffix
-          type="button"
-          [attr.aria-label]="visible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-          (click)="visible.set(!visible())"
-        >
-          <mat-icon [svgIcon]="visible() ? 'no-ver' : 'ver'" />
-        </button>
-        <mat-error>Escribe tu contraseña.</mat-error>
-      </mat-form-field>
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
-      <button mat-flat-button type="submit" [appOcupado]="enviando()">Entrar</button>
-    </form>
+    <picture aria-hidden="true">
+      <source media="(min-width: 840px)" srcset="fotos/olivar.avif" />
+      <img src="fotos/olivar-movil.avif" alt="" fetchpriority="high" />
+    </picture>
+    <div class="suelo">
+      <header>
+        <img src="icons/logo-blanco.svg" width="112" height="112" alt="" />
+        <h1>El Olivillo</h1>
+        <p>Labores, riego y cosecha de la finca, siempre a mano.</p>
+      </header>
+      <form [formGroup]="formulario" (ngSubmit)="entrar()">
+        <app-campo etiqueta="Email" icono="email" siFalla="Escribe tu email completo.">
+          <input
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            autocapitalize="none"
+            enterkeyhint="next"
+            placeholder="nombre@correo.es"
+          />
+        </app-campo>
+        <app-campo etiqueta="Contraseña" icono="candado" siFalla="Escribe tu contraseña.">
+          <input
+            [type]="visible() ? 'text' : 'password'"
+            formControlName="clave"
+            autocomplete="current-password"
+            enterkeyhint="go"
+          />
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="visible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            (click)="visible.set(!visible())"
+          >
+            <mat-icon [svgIcon]="visible() ? 'no-ver' : 'ver'" />
+          </button>
+        </app-campo>
+        @if (error()) {
+          <p class="rechazo" role="alert">
+            <mat-icon svgIcon="error" aria-hidden="true" />{{ error() }}
+          </p>
+        }
+        <button mat-flat-button type="submit" [appOcupado]="enviando()">Entrar</button>
+      </form>
+      <details>
+        <summary>¿No puedes entrar?</summary>
+        <ul>
+          <li>La primera vez hace falta cobertura. Después ya funciona sin ella.</li>
+          <li>Toca el ojo para comprobar que la contraseña está bien escrita.</li>
+          <li>
+            Las cuentas las crea quien lleva la finca. Si has olvidado la contraseña, pídele que te
+            ponga una nueva.
+          </li>
+        </ul>
+      </details>
+    </div>
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      min-height: 100dvh;
-      background: var(--color-primario);
-    }
-    .portada {
-      display: grid;
-      flex: 1;
-      place-items: center;
-      min-height: 230px;
-      padding: env(safe-area-inset-top) 0 16px;
-    }
-    .portada img {
-      animation: asoma 700ms var(--curva) backwards;
-    }
-    form {
-      padding: 30px 24px calc(32px + env(safe-area-inset-bottom));
-      border: 0;
-      border-radius: 28px 28px 0 0;
-      background: var(--color-fondo);
-      --mat-form-field-outlined-label-text-color: var(--color-suave);
-      animation: sube 560ms var(--curva) backwards;
-    }
-    h1 {
-      margin: 0;
-    }
-    .lema {
-      margin: 0 0 14px;
-      color: var(--color-suave);
-    }
-    .error {
-      margin: 0 0 4px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: var(--color-superficie);
-    }
-    @media (min-width: 600px) {
-      :host {
-        align-items: center;
-        justify-content: center;
-      }
-      .portada {
-        flex: none;
-      }
-      form {
-        box-sizing: border-box;
-        width: 420px;
-        border-radius: 28px;
-      }
-    }
-    @keyframes asoma {
-      from {
-        opacity: 0;
-        transform: scale(0.9);
-      }
-    }
-    @keyframes sube {
-      from {
-        transform: translateY(60px);
-        opacity: 0;
-      }
-    }
-  `,
+  styleUrl: './acceso.scss',
 })
 export class Acceso {
   private readonly sesion = inject(Sesion);
@@ -134,6 +86,7 @@ export class Acceso {
   });
 
   protected async entrar(): Promise<void> {
+    this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.enviando()) return;
     this.enviando.set(true);
     this.error.set(null);

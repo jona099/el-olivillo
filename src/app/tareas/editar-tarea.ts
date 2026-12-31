@@ -2,24 +2,26 @@ import { DatePipe } from '@angular/common';
 import { Component, type OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router, RouterLink } from '@angular/router';
-import { TIPOS_LABOR, type Tarea, type TipoLabor, UNIDADES, type Unidad } from '../core/bd-local';
+import { type Tarea, type TipoLabor, UNIDADES, type Unidad } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
 import { VARIAS, hoy } from '../core/fechas';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
-import { NOMBRE_LABOR } from '../labores/tipos';
+import { OPCIONES_LABOR } from '../labores/tipos';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
 import { Esqueleto } from '../ui/esqueleto';
+import { atajosFuturo, todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { type Opcion, Opciones } from '../ui/opciones';
+import { Sello } from '../ui/sello';
 import type { ConCambios } from '../ui/transiciones';
 import { Vacio } from '../ui/vacio';
+import { opcionesZona } from '../zonas/tipos';
 
 @Component({
   selector: 'app-editar-tarea',
@@ -28,14 +30,14 @@ import { Vacio } from '../ui/vacio';
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatListModule,
-    MatSelectModule,
     MatSlideToggleModule,
+    Cabecera,
+    Campo,
     Esqueleto,
     Ocupado,
+    Opciones,
+    Sello,
     Vacio,
   ],
   templateUrl: './editar-tarea.html',
@@ -54,8 +56,15 @@ export class EditarTarea implements OnInit, ConCambios {
   private readonly router = inject(Router);
   private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
-  protected readonly tipos = TIPOS_LABOR;
-  protected readonly nombres = NOMBRE_LABOR;
+  protected readonly tipos: Opcion[] = [
+    { valor: null, nombre: 'Ninguna', icono: 'quitar' },
+    ...OPCIONES_LABOR,
+  ];
+  protected readonly desdeCuando: Opcion[] = [
+    { valor: 'prevista', nombre: 'La fecha prevista' },
+    { valor: 'hecha', nombre: 'El día en que se hace' },
+  ];
+  protected readonly atajos = atajosFuturo();
   protected readonly unidades = UNIDADES;
   protected readonly nombreUnidad = VARIAS;
 
@@ -70,6 +79,7 @@ export class EditarTarea implements OnInit, ConCambios {
       .filter((z) => !z.borrado_en || z.id === this.tarea()?.zona_id)
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
   );
+  protected readonly opcionesDeZona = computed(() => opcionesZona(this.zonas()));
   private readonly todasLasHechas = enVivo((bd) => bd.tareas_hechas.toArray(), []);
   private readonly labores = enVivo((bd) => bd.labores.toArray(), []);
   protected readonly hechas = computed(() => {
@@ -150,7 +160,7 @@ export class EditarTarea implements OnInit, ConCambios {
     const bd = this.sesion.bd();
     const anterior = this.tarea();
     const parcela_id = anterior?.parcela_id ?? this.parcela.parcela()?.id;
-    if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
+    if (!bd || !parcela_id || this.guardando() || !todoBien(this.formulario, this.ui)) return;
     this.guardando.set(true);
     const v = this.formulario.getRawValue();
     const fila: Tarea = {
@@ -183,10 +193,10 @@ export class EditarTarea implements OnInit, ConCambios {
   }
 
   /** A la ficha de la zona si se vino de ella; si no, a la lista. */
-  protected volver(): void {
+  protected readonly volver = (): void => {
     if (this.zona()) void this.router.navigate(['/zonas', this.zona()]);
     else void this.router.navigateByUrl('/tareas');
-  }
+  };
 
   /** Para corregir un error pasado el tiempo de «Deshacer». La labor apuntada se conserva. */
   protected async reabrir(): Promise<void> {

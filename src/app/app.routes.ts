@@ -92,6 +92,7 @@ export const routes: Routes = [
       },
       { path: 'ficha/:tipo', loadComponent: ficha, canDeactivate: [avisarSiHayCambios] },
       { path: 'ficha/:tipo/:id', loadComponent: ficha, canDeactivate: [avisarSiHayCambios] },
+      { path: 'ayuda', loadComponent: () => import('./ayuda/ayuda').then((m) => m.Ayuda) },
       { path: 'cuenta', loadComponent: () => import('./cuenta/cuenta').then((m) => m.Cuenta) },
     ],
   },

@@ -1,145 +1,158 @@
-<div class="campos" [formGroup]="grupo()">
-  @for (c of visibles(); track c.clave) {
-    @switch (c.tipo) {
-      @case ('si') {
-        <mat-slide-toggle [formControlName]="c.clave">{{ c.etiqueta }}</mat-slide-toggle>
+<ng-container [formGroup]="grupo()">
+  @for (b of bloques(); track b.clave) {
+    <section class="bloque entra" [style.--i]="$index">
+      @if (b.titulo; as t) {
+        <h2>{{ t }}</h2>
       }
-      @case ('dias') {
-        <fieldset [disabled]="grupo().disabled">
-          <legend>{{ c.etiqueta }}</legend>
-          <div class="dias">
-            @for (d of dias; track $index) {
-              <button
-                type="button"
-                [attr.aria-pressed]="diasDe(c.clave).includes($index + 1)"
-                [attr.aria-label]="nombresDia[$index]"
-                (click)="cambiarDia(c.clave, $index + 1)"
-              >
-                {{ d }}
-              </button>
-            }
-          </div>
-          @if (grupo().controls[c.clave].touched && grupo().controls[c.clave].invalid) {
-            <p class="error" role="alert">Elige al menos un día.</p>
-          }
-        </fieldset>
-      }
-      @case ('tramos') {
-        <fieldset [disabled]="grupo().disabled">
-          <legend>{{ c.etiqueta }}</legend>
-          @for (t of tramosDe(c.clave); track $index) {
-            <div class="tramo">
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>Empieza</mat-label>
-                <input
-                  #desde
-                  matInput
-                  type="time"
-                  [value]="t.desde"
-                  [disabled]="grupo().disabled"
-                  (input)="cambiarTramo(c.clave, $index, { desde: desde.value })"
-                />
-              </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>Acaba</mat-label>
-                <input
-                  #hasta
-                  matInput
-                  type="time"
-                  [value]="t.hasta"
-                  [disabled]="grupo().disabled"
-                  (input)="cambiarTramo(c.clave, $index, { hasta: hasta.value })"
-                />
-              </mat-form-field>
-              @if (tramosDe(c.clave).length > 1) {
-                <button
-                  mat-icon-button
-                  type="button"
-                  aria-label="Quitar este tramo"
-                  (click)="quitarTramo(c.clave, $index)"
-                >
-                  <mat-icon svgIcon="quitar" />
-                </button>
+      @for (c of b.campos; track c.clave) {
+        @switch (c.tipo) {
+          @case ('si') {
+            <div>
+              <mat-slide-toggle [formControlName]="c.clave">{{ c.etiqueta }}</mat-slide-toggle>
+              @if (c.ayuda; as a) {
+                <p class="ayuda">{{ a }}</p>
               }
             </div>
           }
-          @if (grupo().controls[c.clave].touched && grupo().controls[c.clave].invalid) {
-            <p class="error" role="alert">Pon a qué hora empieza y acaba cada tramo.</p>
+          @case ('dias') {
+            <fieldset [disabled]="grupo().disabled" [class.con-fallo]="falla(c.clave)">
+              <legend class="rotulo">{{ c.etiqueta }}</legend>
+              <div class="dias">
+                @for (d of dias; track $index) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="diasDe(c.clave).includes($index + 1)"
+                    [attr.aria-label]="nombresDia[$index]"
+                    (click)="cambiarDia(c.clave, $index + 1)"
+                  >
+                    {{ d }}
+                  </button>
+                }
+              </div>
+              @if (falla(c.clave)) {
+                <p class="fallo" role="alert">
+                  <mat-icon svgIcon="error" aria-hidden="true" />Elige al menos un día.
+                </p>
+              }
+            </fieldset>
           }
-          <button mat-stroked-button type="button" (click)="anadirTramo(c.clave)">
-            Añadir otro tramo
-          </button>
-        </fieldset>
-      }
-      @default {
-        @if (c.tipo !== 'zona' || zonas().length) {
-          <mat-form-field
-            appearance="outline"
-            [subscriptSizing]="c.ayuda ? 'dynamic' : 'fixed'"
-            [class.con-ayuda]="c.ayuda"
-          >
-            <mat-label>{{ c.etiqueta }}</mat-label>
-            @switch (c.tipo) {
-              @case ('nota') {
-                <textarea matInput rows="3" [formControlName]="c.clave"></textarea>
-              }
-              @case ('fecha') {
-                <input matInput type="date" [formControlName]="c.clave" />
-              }
-              @case ('hora') {
-                <input matInput type="time" [formControlName]="c.clave" />
-              }
-              @case ('texto') {
-                <input matInput [formControlName]="c.clave" />
-              }
-              @case ('opciones') {
-                <mat-select [formControlName]="c.clave">
-                  @for (o of c.opciones; track o.valor) {
-                    <mat-option [value]="o.valor">{{ o.nombre }}</mat-option>
+          @case ('tramos') {
+            <fieldset [disabled]="grupo().disabled" [class.con-fallo]="falla(c.clave)">
+              <legend class="solo-lector">{{ c.etiqueta }}</legend>
+              @for (t of tramosDe(c.clave); track $index) {
+                <div class="tramo">
+                  <app-campo etiqueta="Empieza" icono="reloj">
+                    <input
+                      #desde
+                      type="time"
+                      [value]="t.desde"
+                      [disabled]="grupo().disabled"
+                      (input)="cambiarTramo(c.clave, $index, { desde: desde.value })"
+                    />
+                  </app-campo>
+                  <app-campo etiqueta="Acaba" icono="reloj">
+                    <input
+                      #hasta
+                      type="time"
+                      [value]="t.hasta"
+                      [disabled]="grupo().disabled"
+                      (input)="cambiarTramo(c.clave, $index, { hasta: hasta.value })"
+                    />
+                  </app-campo>
+                  @if (tramosDe(c.clave).length > 1) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      aria-label="Quitar este tramo"
+                      (click)="quitarTramo(c.clave, $index)"
+                    >
+                      <mat-icon svgIcon="quitar" />
+                    </button>
                   }
-                </mat-select>
+                </div>
               }
-              @case ('zona') {
-                <mat-select canSelectNullableOptions [formControlName]="c.clave">
-                  <mat-option [value]="null">Toda la finca</mat-option>
-                  @for (z of zonas(); track z.id) {
-                    <mat-option [value]="z.id">{{ z.nombre }}</mat-option>
-                  }
-                </mat-select>
+              @if (falla(c.clave)) {
+                <p class="fallo" role="alert">
+                  <mat-icon svgIcon="error" aria-hidden="true" />Pon a qué hora empieza y acaba cada
+                  tramo.
+                </p>
               }
-              @case ('mes') {
-                <mat-select [formControlName]="c.clave">
-                  @for (m of meses; track m) {
-                    <mat-option [value]="$index + 1">{{ m }}</mat-option>
-                  }
-                </mat-select>
-              }
-              @default {
-                <input
-                  matInput
-                  type="number"
-                  step="any"
-                  [attr.inputmode]="c.tipo === 'entero' ? 'numeric' : 'decimal'"
-                  [formControlName]="c.clave"
-                />
-              }
+              <button mat-stroked-button type="button" (click)="anadirTramo(c.clave)">
+                <mat-icon svgIcon="anadir" aria-hidden="true" />
+                Añadir otro tramo
+              </button>
+            </fieldset>
+          }
+          @case ('opciones') {
+            <app-opciones
+              [etiqueta]="c.etiqueta"
+              [icono]="c.icono"
+              [ayuda]="c.ayuda"
+              [opciones]="c.opciones ?? []"
+              [formControlName]="c.clave"
+            />
+          }
+          @case ('mes') {
+            <app-opciones
+              [class.medio]="c.medio"
+              icono="calendario"
+              [etiqueta]="c.etiqueta"
+              [ayuda]="c.ayuda"
+              [opciones]="meses"
+              [formControlName]="c.clave"
+            />
+          }
+          @case ('zona') {
+            @if (zonas().length > 1) {
+              <app-opciones
+                icono="sitio"
+                [etiqueta]="c.etiqueta"
+                [ayuda]="c.ayuda"
+                [opciones]="zonas()"
+                [formControlName]="c.clave"
+              />
             }
-            @if (c.sufijo) {
-              <span matTextSuffix>&nbsp;{{ c.sufijo }}</span>
-            }
-            @if (c.ayuda) {
-              <mat-hint>{{ c.ayuda }}</mat-hint>
-            }
-            <mat-error>
-              {{
-                grupo().controls[c.clave].hasError('required')
-                  ? 'Falta este dato.'
-                  : 'Revisa este dato.'
-              }}
-            </mat-error>
-          </mat-form-field>
+          }
+          @default {
+            <app-campo
+              [class.medio]="c.medio"
+              [etiqueta]="c.etiqueta"
+              [icono]="c.icono ?? iconos[c.tipo]"
+              [sufijo]="c.sufijo"
+              [ayuda]="c.ayuda"
+              [atajos]="c.atajos ? atajos : []"
+            >
+              @switch (c.tipo) {
+                @case ('nota') {
+                  <textarea
+                    rows="3"
+                    [placeholder]="c.ejemplo ?? ''"
+                    [formControlName]="c.clave"
+                  ></textarea>
+                }
+                @case ('fecha') {
+                  <input type="date" [formControlName]="c.clave" />
+                }
+                @case ('hora') {
+                  <input type="time" [formControlName]="c.clave" />
+                }
+                @case ('texto') {
+                  <input [placeholder]="c.ejemplo ?? ''" [formControlName]="c.clave" />
+                }
+                @default {
+                  <input
+                    type="number"
+                    step="any"
+                    [placeholder]="c.ejemplo ?? ''"
+                    [attr.inputmode]="c.tipo === 'entero' ? 'numeric' : 'decimal'"
+                    [formControlName]="c.clave"
+                  />
+                }
+              }
+            </app-campo>
+          }
         }
       }
-    }
+    </section>
   }
-</div>
+</ng-container>

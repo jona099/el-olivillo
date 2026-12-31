@@ -5,8 +5,8 @@
   margin: 0 0 10px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color-acento) 8%, var(--color-superficie));
-  color: color-mix(in srgb, var(--color-acento) 85%, #000);
+  background: #f6e2d2;
+  color: #6f3b1f;
   font-weight: 600;
 
   mat-icon {
@@ -25,9 +25,22 @@ summary {
     display: none;
   }
 
-  mat-icon {
+  .seguir {
     flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0 -4px;
+    color: var(--color-surco);
+    transition: rotate 240ms var(--curva);
   }
+}
+
+[open] .seguir {
+  rotate: 90deg;
+}
+
+details.tarjeta {
+  padding-block: 12px;
 }
 
 .dia,
@@ -77,17 +90,22 @@ tbody tr {
 
 // Hoy va primero y más grande, en oliva.
 .primero {
-  border-color: transparent;
   border-radius: 28px;
   background: var(--color-primario);
+  box-shadow: 0 3px 0 var(--color-primario-oscuro);
   color: var(--color-sobre-primario);
 
   summary {
-    min-height: 76px;
+    min-height: 82px;
+  }
 
-    mat-icon {
-      width: 44px;
-      height: 44px;
+  app-sello {
+    width: 60px;
+    height: 60px;
+
+    ::ng-deep mat-icon {
+      width: 36px;
+      height: 36px;
     }
   }
 
@@ -99,7 +117,8 @@ tbody tr {
     font-size: 26px;
   }
 
-  .detalle {
+  .detalle,
+  .seguir {
     color: inherit;
   }
 

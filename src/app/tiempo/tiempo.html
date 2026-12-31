@@ -1,4 +1,4 @@
-<h1>Tiempo</h1>
+<app-cabecera titulo="Tiempo" [volver]="null" />
 
 @if (previsiones.punto() === null) {
   <app-vacio
@@ -28,7 +28,7 @@
   @for (d of dias(); track d.fecha) {
     <details class="tarjeta entra" [class.primero]="$first" [style.--i]="$index + 1">
       <summary>
-        <mat-icon [svgIcon]="d.cielo.icono" aria-hidden="true" />
+        <app-sello [icono]="d.cielo.icono" />
         <span class="dia">
           <strong>{{ nombreDia(d.fecha) }}</strong>
           <span class="detalle">{{ d.cielo.texto }}</span>
@@ -41,6 +41,7 @@
             {{ d.lluvia | number: '1.0-1' }} mm · {{ d.viento | number: '1.0-0' }} km/h
           </span>
         </span>
+        <mat-icon class="seguir" svgIcon="seguir" aria-hidden="true" />
       </summary>
       <table>
         <thead>

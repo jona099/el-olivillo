@@ -21,7 +21,9 @@ import { numero } from '../core/formato';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { type Campo, Campos, type Valores, crearGrupo, leerGrupo } from '../fichas/campos';
+import { Cabecera } from '../ui/cabecera';
 import { Esqueleto } from '../ui/esqueleto';
+import { todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
 import type { ConCambios } from '../ui/transiciones';
@@ -36,6 +38,7 @@ const POR_HECTAREA: Record<string, string> = { l: 'l/ha', kg: 'kg/ha' };
     RouterLink,
     MatButtonModule,
     MatIconModule,
+    Cabecera,
     Campos,
     Esqueleto,
     Ocupado,
@@ -96,27 +99,47 @@ export class PantallaTratamiento implements OnInit, ConCambios {
         clave: 'motivo',
         etiqueta: 'Por qué se corrige',
         tipo: 'texto' as const,
+        icono: 'editar',
+        bloque: 'La corrección',
         obligatorio: !!this.original(),
         si: () => !!this.original(),
       },
-      { clave: 'fecha', etiqueta: 'Fecha', tipo: 'fecha', obligatorio: true },
-      { clave: 'hora', etiqueta: 'Hora', tipo: 'hora' },
+      {
+        clave: 'fecha',
+        etiqueta: 'Fecha',
+        tipo: 'fecha',
+        obligatorio: true,
+        atajos: true,
+        bloque: 'Cuándo y dónde',
+      },
       { clave: 'zona_id', etiqueta: 'Zona', tipo: 'zona' },
       {
         clave: 'superficie_ha',
         etiqueta: 'Superficie tratada',
         tipo: 'numero',
+        icono: 'superficie',
+        ayuda: 'Al elegir zona se rellena con lo que mide',
         obligatorio: true,
         min: 0.0001,
         max: 9999,
         sufijo: 'ha',
       },
-      { clave: 'cultivo', etiqueta: 'Cultivo', tipo: 'texto', max: 100, obligatorio: true },
+      { clave: 'hora', etiqueta: 'Hora', tipo: 'hora' },
+      {
+        clave: 'cultivo',
+        etiqueta: 'Cultivo',
+        tipo: 'texto',
+        max: 100,
+        obligatorio: true,
+        icono: 'planta',
+        bloque: 'Qué se trata',
+      },
       {
         clave: 'plaga',
         etiqueta: 'Plaga, enfermedad o mala hierba',
         tipo: 'texto',
         obligatorio: true,
+        icono: 'plaga',
       },
       ...(articulos.length
         ? [
@@ -124,6 +147,9 @@ export class PantallaTratamiento implements OnInit, ConCambios {
               clave: 'articulo_id',
               etiqueta: 'Del inventario',
               tipo: 'opciones' as const,
+              icono: 'inventario',
+              ayuda: 'Si lo eliges aquí, lo demás se rellena solo',
+              bloque: 'Con qué',
               opciones: [
                 { valor: null, nombre: 'Otro producto' },
                 ...articulos.map((a) => ({
@@ -134,19 +160,29 @@ export class PantallaTratamiento implements OnInit, ConCambios {
             },
           ]
         : []),
-      { clave: 'producto', etiqueta: 'Producto', tipo: 'texto', obligatorio: true },
+      {
+        clave: 'producto',
+        etiqueta: 'Producto',
+        tipo: 'texto',
+        obligatorio: true,
+        icono: 'tratamiento',
+        ...(articulos.length ? {} : { bloque: 'Con qué' }),
+      },
       {
         clave: 'n_registro',
         etiqueta: 'Nº de registro',
         tipo: 'texto',
         max: 50,
         obligatorio: true,
-        ayuda: 'Está en la etiqueta',
+        icono: 'registro',
+        ejemplo: 'ES-00000',
+        ayuda: 'Está en la etiqueta del envase',
       },
       {
         clave: 'dosis',
         etiqueta: 'Dosis',
         tipo: 'numero',
+        icono: 'frasco',
         obligatorio: true,
         min: 0.0001,
         max: 99_999,
@@ -163,6 +199,7 @@ export class PantallaTratamiento implements OnInit, ConCambios {
         clave: 'cantidad',
         etiqueta: 'Producto gastado',
         tipo: 'numero',
+        icono: 'peso',
         min: 0.001,
         ayuda: 'Se descuenta del inventario al confirmar',
         si: (v) => !!elegido(v),
@@ -171,6 +208,7 @@ export class PantallaTratamiento implements OnInit, ConCambios {
         clave: 'caldo_l',
         etiqueta: 'Caldo gastado',
         tipo: 'numero',
+        icono: 'riego',
         min: 0.1,
         max: 99_999_999,
         sufijo: 'l',
@@ -179,19 +217,43 @@ export class PantallaTratamiento implements OnInit, ConCambios {
         clave: 'plazo_dias',
         etiqueta: 'Plazo de seguridad',
         tipo: 'entero',
+        icono: 'reloj',
+        ayuda: 'Los días que hay que esperar para recoger',
         max: 1000,
         sufijo: 'días',
       },
-      { clave: 'aplicador', etiqueta: 'Quién lo aplica', tipo: 'texto', obligatorio: true },
-      { clave: 'carne', etiqueta: 'Nº de carné', tipo: 'texto', max: 50 },
+      {
+        clave: 'aplicador',
+        etiqueta: 'Quién lo aplica',
+        tipo: 'texto',
+        obligatorio: true,
+        icono: 'persona',
+        bloque: 'Quién y cómo',
+      },
+      { clave: 'carne', etiqueta: 'Nº de carné', tipo: 'texto', max: 50, icono: 'carne' },
       {
         clave: 'equipo',
         etiqueta: 'Equipo',
         tipo: 'texto',
-        ayuda: 'Mochila, atomizador… y su nº de registro si lo tiene',
+        icono: 'herramienta',
+        ejemplo: 'Mochila, atomizador…',
+        ayuda: 'Con su nº de registro, si lo tiene',
       },
-      { clave: 'codigo_eppo', etiqueta: 'Código EPPO del cultivo', tipo: 'texto', max: 20 },
-      { clave: 'bbch', etiqueta: 'Estado del cultivo (BBCH)', tipo: 'texto', max: 20 },
+      {
+        clave: 'codigo_eppo',
+        etiqueta: 'Código EPPO del cultivo',
+        tipo: 'texto',
+        max: 20,
+        bloque: 'Si te lo piden',
+        ejemplo: 'OLVEU en el olivo',
+      },
+      {
+        clave: 'bbch',
+        etiqueta: 'Estado del cultivo (BBCH)',
+        tipo: 'texto',
+        max: 20,
+        ejemplo: '61, empieza la floración',
+      },
       { clave: 'nota', etiqueta: 'Nota', tipo: 'nota' },
     ];
   });
@@ -276,11 +338,7 @@ export class PantallaTratamiento implements OnInit, ConCambios {
     const previo = this.borrador();
     const parcela_id = previo?.parcela_id ?? this.parcela.parcela()?.id;
     if (!g || !parcela_id) return null;
-    g.markAllAsTouched();
-    if (g.invalid) {
-      this.ui.error('Falta algún dato. Está marcado en el formulario.');
-      return null;
-    }
+    if (!todoBien(g, this.ui)) return null;
     const v = leerGrupo(this.campos(), g);
     return {
       articulo_id: null,

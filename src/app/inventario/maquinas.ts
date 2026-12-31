@@ -97,7 +97,7 @@ export class Maquinas {
       <h2>Mantenimiento</h2>
       @for (x of mantenimientos(); track x.id) {
         <section class="tarjeta entra" [style.--i]="$index">
-          <div class="fila">
+          <div class="mantenimiento">
             <a [routerLink]="['/ficha/mantenimiento', x.id]">
               <strong>{{ x.nombre }}</strong>
               <span [class.vencido]="x.vencido">{{ x.texto }}</span>
@@ -135,12 +135,12 @@ export class Maquinas {
       font: 500 34px/1.2 var(--letra-titulos);
       font-variant-numeric: lining-nums;
     }
-    .fila {
+    .mantenimiento {
       display: flex;
       align-items: center;
       gap: 12px;
     }
-    .fila a {
+    .mantenimiento a {
       display: flex;
       flex: 1;
       flex-direction: column;
@@ -149,11 +149,11 @@ export class Maquinas {
       text-decoration: none;
       font-size: 14px;
     }
-    .fila strong {
+    .mantenimiento strong {
       font-size: 16px;
     }
     .vencido {
-      color: var(--color-acento);
+      color: var(--color-aviso);
       font-weight: 600;
     }
   `,

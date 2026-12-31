@@ -1,24 +1,6 @@
-.campos {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-mat-slide-toggle {
-  min-height: 48px;
-}
-
-fieldset {
-  min-width: 0;
-  margin: 0 0 8px;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-weight: 600;
+:host {
+  display: grid;
+  gap: 14px;
 }
 
 .dias {
@@ -27,15 +9,22 @@ legend {
   gap: 5px;
 
   button {
-    aspect-ratio: 1;
-    max-height: 48px;
+    height: 48px;
     padding: 0;
     border: 1px solid var(--color-borde-fuerte);
+    border-bottom: 2px solid var(--color-surco);
     border-radius: 14px;
-    background: none;
+    background: var(--color-campo);
     color: inherit;
     font: 600 15px var(--letra);
     cursor: pointer;
+    transition:
+      background-color 160ms ease-out,
+      scale 160ms var(--curva);
+
+    &:active {
+      scale: 0.94;
+    }
 
     &[aria-pressed='true'] {
       border-color: var(--color-primario);
@@ -47,23 +36,22 @@ legend {
 
 .tramo {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
 
-  mat-form-field {
+  app-campo {
     flex: 1;
-    min-width: 0;
+  }
+
+  // A la altura de los campos.
+  > button {
+    flex: none;
+    margin: 0 -8px 4px -6px;
   }
 }
 
-.error {
-  margin: 8px 0;
-  color: var(--color-acento);
-  font-size: 13px;
-}
-
-mat-hint {
-  padding-bottom: 10px;
-  line-height: 1.35;
+.tramo + button,
+.fallo + button {
+  margin-top: 4px;
 }

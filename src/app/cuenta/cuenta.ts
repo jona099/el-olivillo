@@ -8,17 +8,20 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
+import { Actualizacion } from '../core/actualizacion';
 import { Conexion } from '../core/conexion';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { Sincronizacion } from '../core/sincronizacion';
 import { AvisosMovil } from '../tiempo/avisos-movil';
+import { VERSION } from '../core/version';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { Sello } from '../ui/sello';
 
 @Component({
   selector: 'app-cuenta',
@@ -26,11 +29,12 @@ import { Ocupado } from '../ui/ocupado';
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
-    MatFormFieldModule,
-    MatInputModule,
     MatButtonModule,
     MatIconModule,
+    Cabecera,
+    Campo,
     Ocupado,
+    Sello,
   ],
   templateUrl: './cuenta.html',
   styleUrl: './cuenta.scss',
@@ -40,12 +44,15 @@ export class Cuenta {
   protected readonly sesion = inject(Sesion);
   protected readonly sincronizacion = inject(Sincronizacion);
   private readonly conexion = inject(Conexion);
-  private readonly avisosMovil = inject(AvisosMovil);
+  protected readonly avisosMovil = inject(AvisosMovil);
   protected readonly parcela = inject(ParcelaActiva);
 
   protected readonly inicial = computed(() =>
     this.parcela.nombreDe(undefined).charAt(0).toUpperCase(),
   );
+  protected readonly actualizacion = inject(Actualizacion);
+  protected readonly version = VERSION;
+  protected readonly buscando = signal(false);
   protected readonly sincronizando = signal(false);
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -58,7 +65,18 @@ export class Cuenta {
     }),
   });
 
+  /** Si la encuentra, la ventana sale sola. */
+  protected async buscarVersion(): Promise<void> {
+    if (this.actualizacion.nueva()) return this.actualizacion.ventana.set(true);
+    this.buscando.set(true);
+    const hay = await this.actualizacion.buscar();
+    this.buscando.set(false);
+    if (hay === null) this.ui.info('No se ha podido mirar. Hace falta cobertura.');
+    else if (!hay) this.ui.exito('Ya tienes la última versión');
+  }
+
   protected async cambiarClave(): Promise<void> {
+    this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.enviando()) return;
     this.enviando.set(true);
     const { vieja, nueva } = this.formulario.getRawValue();

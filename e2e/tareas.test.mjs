@@ -1,21 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { datos, movil, responder, visible } from './entorno.mjs';
+import { datos, elegir, movil, responder, visible } from './entorno.mjs';
 
 const captura = async (p, nombre) => {
   if (!process.env.CAPTURAS) return;
   await p.waitForTimeout(900);
   await p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png` });
-};
-const elegir = async (p, campo, opcion) => {
-  const c = p.getByRole('combobox', { name: campo });
-  // Al centro, para que no quede debajo de la barra de secciones.
-  await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  // Mientras cambia la pantalla, el navegador no atiende los toques.
-  await p.waitForFunction(() => !document.documentElement.dataset.transicion);
-  // El rótulo puede tapar el centro del campo; pulsarlo también lo abre.
-  await c.click({ force: true });
-  await p.getByRole('option', { name: opcion, exact: true }).click();
 };
 const sincronizar = async (p) => {
   await p.getByRole('link', { name: /Al día/ }).click();
@@ -71,7 +61,7 @@ test('desbrozar cada 3 meses se completa sin red en dos móviles y queda una sol
   await ana.p.getByRole('link', { name: /Ver la labor/ }).click();
   await elegir(ana.p, 'Apero', 'Desbrozadora');
   await ana.p.getByLabel('Horas').fill('1.5');
-  await ana.p.getByLabel('Coste (€)').fill('40');
+  await ana.p.getByLabel('Coste').fill('40');
   await captura(ana.p, 'labor');
   await ana.p.getByRole('button', { name: 'Guardar' }).click();
   await visible(ana.p.getByText('Tractor (desbrozadora)'));
@@ -97,7 +87,7 @@ test('una tarea sin repetición queda hecha y se puede volver a dejar pendiente'
   await p.reload();
   // Salir con algo escrito pregunta antes de perderlo.
   await p.getByLabel('Nota').fill('Llevar alambre');
-  await p.getByRole('link', { name: 'Plano' }).click();
+  await p.getByRole('button', { name: 'Volver', exact: true }).click();
   await responder(p, 'Seguir aquí');
   await visible(p.getByText(/^Hecha el/));
   assert.equal(await p.getByLabel('Nota').inputValue(), 'Llevar alambre');

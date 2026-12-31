@@ -1,7 +1,5 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { rangoCampana } from '../calculos/campana';
 import { AjustesFinca } from '../core/ajustes';
@@ -13,52 +11,47 @@ import { Cabecera } from '../ui/cabecera';
 import { Campanas } from '../ui/campanas';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { type Opcion, Opciones } from '../ui/opciones';
+import { opcionesZona } from '../zonas/tipos';
 import { descargar, excel, pdf } from './archivos';
 import { CONJUNTOS, type Conjunto, hojas } from './hojas';
 
+const ICONOS: Record<Conjunto, string> = {
+  labores: 'labores',
+  cuentas: 'cuentas',
+  cosecha: 'cosecha',
+  agua: 'riego',
+  inventario: 'inventario',
+  cuaderno: 'cuaderno',
+};
+
 @Component({
   selector: 'app-exportar',
-  imports: [
-    MatButtonModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatSlideToggleModule,
-    Cabecera,
-    Campanas,
-    Ocupado,
-  ],
+  imports: [MatButtonModule, MatSlideToggleModule, Cabecera, Campanas, Ocupado, Opciones],
   template: `
     <app-cabecera titulo="Exportar" />
-    <section class="tarjeta entra">
-      <mat-form-field appearance="outline">
-        <mat-label>Qué</mat-label>
-        <mat-select [value]="elegido()" (valueChange)="elegido.set($event)">
-          @for (c of conjuntos; track c[0]) {
-            <mat-option [value]="c[0]">{{ c[1] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+    <section class="bloque entra">
+      <app-opciones etiqueta="Qué quieres sacar" [opciones]="conjuntos" [(valor)]="elegido" />
       @if (elegido() !== 'inventario') {
         @if (zonas().length) {
-          <mat-form-field appearance="outline">
-            <mat-label>Zona</mat-label>
-            <mat-select canSelectNullableOptions [value]="zona()" (valueChange)="zona.set($event)">
-              <mat-option [value]="null">Todas</mat-option>
-              @for (z of zonas(); track z.id) {
-                <mat-option [value]="z.id">{{ z.nombre }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-opciones
+            etiqueta="Zona"
+            icono="sitio"
+            [opciones]="opcionesDeZona()"
+            [(valor)]="zona"
+          />
         }
-        <mat-slide-toggle [checked]="todo()" (change)="todo.set($event.checked)">
-          Todas las campañas
-        </mat-slide-toggle>
-        @if (!todo()) {
-          <app-campanas [(ano)]="campana" />
-        }
+        <div>
+          <mat-slide-toggle [checked]="todo()" (change)="todo.set($event.checked)">
+            Todas las campañas
+          </mat-slide-toggle>
+          @if (!todo()) {
+            <app-campanas class="cual" [(ano)]="campana" />
+          }
+        </div>
       }
       @if (elegido() === 'cuaderno') {
-        <p class="apagado">
+        <p class="ayuda">
           Salen los tratamientos confirmados. En el PDF hay sitio para escribir el titular, su NIF y
           el número de explotación.
         </p>
@@ -83,22 +76,16 @@ import { CONJUNTOS, type Conjunto, hojas } from './hojas';
           PDF
         </button>
       </div>
+      <p class="ayuda">Excel para seguir trabajando con los datos; PDF para imprimir o enviar.</p>
     </section>
   `,
   styles: `
-    mat-form-field {
-      width: 100%;
-    }
-    mat-slide-toggle {
-      display: block;
-      margin-bottom: 16px;
-    }
-    .acciones {
-      margin: 16px 0 0;
+    .cual {
+      margin: 14px 0 0;
     }
     .acciones button {
       flex: 1;
-      height: 52px;
+      height: 54px;
     }
   `,
 })
@@ -110,8 +97,12 @@ export class Exportar {
   private readonly parcela = inject(ParcelaActiva);
   private readonly ajustes = inject(AjustesFinca);
 
-  protected readonly conjuntos = Object.entries(CONJUNTOS) as [Conjunto, string][];
-  protected readonly elegido = linkedSignal<Conjunto>(() => {
+  protected readonly conjuntos: Opcion[] = Object.entries(CONJUNTOS).map(([valor, nombre]) => ({
+    valor,
+    nombre,
+    icono: ICONOS[valor as Conjunto],
+  }));
+  protected readonly elegido = linkedSignal<Opcion['valor']>(() => {
     const q = this.que();
     return q && q in CONJUNTOS ? q : 'labores';
   });
@@ -119,7 +110,7 @@ export class Exportar {
     () => Number(this.ano()) || this.ajustes.campanaActual(),
   );
   protected readonly todo = signal(false);
-  protected readonly zona = signal<string | null>(null);
+  protected readonly zona = signal<Opcion['valor']>(null);
   protected readonly haciendo = signal<'xlsx' | 'pdf' | null>(null);
   private readonly todasLasZonas = enVivo((bd) => bd.zonas.toArray(), []);
   protected readonly zonas = computed(() =>
@@ -128,18 +119,20 @@ export class Exportar {
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
   );
 
+  protected readonly opcionesDeZona = computed(() => opcionesZona(this.zonas(), 'Todas'));
+
   protected async sacar(formato: 'xlsx' | 'pdf'): Promise<void> {
     const bd = this.sesion.bd();
     if (!bd) return;
     this.haciendo.set(formato);
     try {
-      const que = this.elegido();
+      const que = this.elegido() as Conjunto;
       const conFechas = que !== 'inventario';
       const rango =
         this.todo() || !conFechas
           ? { desde: '0000', hasta: '9999' }
           : rangoCampana(this.campana(), this.ajustes.valor().campana_mes);
-      const zona = conFechas ? this.zona() : null;
+      const zona = conFechas ? (this.zona() as string | null) : null;
       const lista = await hojas(bd, que, { ...rango, zona });
       if (!lista.some((h) => h.filas.length)) {
         this.ui.info('No hay nada que exportar con esos filtros.');

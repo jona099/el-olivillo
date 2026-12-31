@@ -5,6 +5,7 @@ import {
   archivos,
   atender,
   datos,
+  elegir,
   movil,
   navegador,
   pagina,
@@ -42,8 +43,7 @@ test('una labor con foto hecha sin red llega una sola vez al otro móvil', async
   await ana.red(false);
 
   await ana.p.getByRole('link', { name: 'Apuntar' }).click();
-  await ana.p.getByRole('combobox', { name: 'Tipo' }).click();
-  await ana.p.getByRole('option', { name: 'Tractor' }).click();
+  await elegir(ana.p, 'Qué has hecho', 'Tractor');
   await ana.p.getByLabel('Nota').fill('Rotavator en el olivar');
   await ana.p
     .locator('input[type=file]')

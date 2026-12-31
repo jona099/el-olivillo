@@ -2,11 +2,12 @@ import { Component, type ElementRef, effect, inject, linkedSignal, viewChild } f
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Interfaz, type Mensaje, type Pregunta } from './interfaz';
+import { VentanaVersion } from './ventana-version';
 
 /** Mensajes, preguntas y esperas que se ven por encima de cualquier pantalla. */
 @Component({
   selector: 'app-capas',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, VentanaVersion],
   template: `
     <div class="mensajes" role="status" aria-live="polite">
       @for (m of ui.mensaje() ? [ui.mensaje()!] : []; track m.id) {
@@ -26,12 +27,13 @@ import { Interfaz, type Mensaje, type Pregunta } from './interfaz';
 
     <dialog
       #dialogo
+      class="ventana"
       aria-labelledby="pregunta-titulo"
       aria-describedby="pregunta-texto"
       (close)="!dialogo.open && ui.contestar(false)"
     >
       @if (ultima(); as p) {
-        <span class="sello" [class.peligro]="p.peligro">
+        <span class="sello" [class.tinta-tierra]="p.peligro">
           <mat-icon [svgIcon]="p.peligro ? 'error' : 'info'" aria-hidden="true" />
         </span>
         <h2 id="pregunta-titulo">{{ p.titulo }}</h2>
@@ -54,15 +56,17 @@ import { Interfaz, type Mensaje, type Pregunta } from './interfaz';
 
     @if (ui.espera(); as texto) {
       <div class="espera" role="alert" animate.leave="se-va">
-        <div class="caja">
+        <div class="centro">
           <img src="icons/logo-simple.svg" width="72" height="72" alt="" />
           <span class="barra"></span>
           <p>{{ texto }}</p>
         </div>
       </div>
     }
+
+    <app-ventana-version />
   `,
-  styleUrl: './capas.scss',
+  styleUrls: ['./ventana.scss', './capas.scss'],
 })
 export class Capas {
   protected readonly ui = inject(Interfaz);

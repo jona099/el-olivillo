@@ -113,7 +113,7 @@ import { Vacio } from '../ui/vacio';
         0 0 0 4px var(--color-acento);
     }
     .ojo {
-      color: var(--color-acento);
+      color: var(--color-aviso);
       font-weight: 600;
     }
     .acciones {

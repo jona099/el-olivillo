@@ -138,6 +138,14 @@ Cada fase termina con la app publicada y utilizable. Tamaño relativo: S, M, L.
 
 **Hecho cuando:** cada listado se exporta con sus filtros y las reglas de poda están revisadas por ti.
 
+### Rediseño y ayuda (hecho)
+
+- Colores oliva y tierra, entrada con foto y portada con el olivar, la luz del momento y lo de hoy.
+- Campos nuevos: opciones a la vista en vez de desplegables, atajos de fecha y fallos explicados.
+- Consejo la primera vez en cada pantalla, ayuda de la pantalla abierta y panel de ayuda con buscador.
+- «Mi cuenta»: datos, sincronización, avisos, contraseña y versión.
+- Ventana al detectar una versión nueva, con las novedades. No corta lo que se está escribiendo.
+
 ### Fase 9. Cierre (S)
 
 - Accesibilidad, rendimiento, prueba completa en móviles reales y prueba de restauración de la copia de seguridad.

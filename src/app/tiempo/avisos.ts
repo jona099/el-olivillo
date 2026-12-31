@@ -1,14 +1,14 @@
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import type { AvisosConfig } from '../core/bd-local';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
+import { todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
 import type { ConCambios } from '../ui/transiciones';
@@ -20,23 +20,9 @@ const umbral = (min: number, max: number) =>
 
 @Component({
   selector: 'app-avisos',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSlideToggleModule,
-    Ocupado,
-  ],
+  imports: [ReactiveFormsModule, MatButtonModule, MatSlideToggleModule, Cabecera, Campo, Ocupado],
   template: `
-    <div class="titulo">
-      <a mat-icon-button routerLink="/tiempo" aria-label="Volver">
-        <mat-icon svgIcon="volver" />
-      </a>
-      <h1>Avisos</h1>
-    </div>
+    <app-cabecera titulo="Avisos" volver="/tiempo" />
 
     <section class="tarjeta entra">
       <h2>En este móvil</h2>
@@ -65,39 +51,47 @@ const umbral = (min: number, max: number) =>
       }
     </section>
 
-    <h2>Cuándo avisar</h2>
-    <p>Vale para todos los de la parcela. Deja un campo vacío para que no avise de eso.</p>
     <form [formGroup]="formulario" (ngSubmit)="guardar()">
-      <mat-form-field appearance="outline">
-        <mat-label>Helada: mínima de… o menos (°C)</mat-label>
-        <input matInput type="number" step="any" formControlName="helada_c" />
-        <mat-error>Entre −30 y 15.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Lluvia: desde… (mm al día)</mat-label>
-        <input matInput type="number" step="any" formControlName="lluvia_mm" />
-        <mat-error>Entre 0,1 y 500.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Viento: rachas desde… (km/h)</mat-label>
-        <input matInput type="number" step="any" formControlName="viento_kmh" />
-        <mat-error>Entre 1 y 250.</mat-error>
-      </mat-form-field>
-      <mat-slide-toggle formControlName="tareas">Tareas de hoy y atrasadas</mat-slide-toggle>
+      <section class="bloque entra" style="--i: 1">
+        <h2>Cuándo avisar</h2>
+        <p class="ayuda">
+          Vale para todos los de la parcela. Deja un campo vacío para que no avise de eso.
+        </p>
+        <app-campo
+          etiqueta="Helada"
+          icono="helada"
+          sufijo="°C"
+          ayuda="Avisa si la mínima es esa o menos."
+          siFalla="Entre −30 y 15."
+        >
+          <input type="number" step="any" formControlName="helada_c" />
+        </app-campo>
+        <app-campo
+          etiqueta="Lluvia"
+          icono="lluvia"
+          sufijo="mm al día"
+          ayuda="Avisa si se espera esa cantidad o más."
+          siFalla="Entre 0,1 y 500."
+        >
+          <input type="number" inputmode="decimal" step="any" formControlName="lluvia_mm" />
+        </app-campo>
+        <app-campo
+          etiqueta="Viento"
+          icono="viento"
+          sufijo="km/h"
+          ayuda="Avisa si habrá rachas así de fuertes."
+          siFalla="Entre 1 y 250."
+        >
+          <input type="number" inputmode="numeric" step="any" formControlName="viento_kmh" />
+        </app-campo>
+        <mat-slide-toggle formControlName="tareas">Tareas de hoy y atrasadas</mat-slide-toggle>
+      </section>
       @if (parcela.puedeEditar()) {
-        <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
+        <div class="guardar">
+          <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
+        </div>
       }
     </form>
-  `,
-  styles: `
-    .acciones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    mat-slide-toggle {
-      margin: 4px 0 12px;
-    }
   `,
 })
 export class Avisos implements ConCambios {
@@ -164,7 +158,7 @@ export class Avisos implements ConCambios {
   protected async guardar(): Promise<void> {
     const bd = this.sesion.bd();
     const parcela_id = this.parcela.parcela()?.id;
-    if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
+    if (!bd || !parcela_id || this.guardando() || !todoBien(this.formulario, this.ui)) return;
     this.guardando.set(true);
     const v = this.formulario.getRawValue();
     const decimal = (n: number | null) => (n == null ? null : Math.round(n * 10) / 10);

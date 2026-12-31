@@ -33,3 +33,19 @@ La función `supabase/functions/avisos` los envía. La base de datos la llama a 
 Necesita las claves `VAPID_PUBLICA` y `VAPID_PRIVADA` en los secretos de Supabase; la pública es
 también la de `src/app/core/entorno.ts`. Si se cambian, hay que volver a activar los avisos en cada
 móvil. Se publica con `npx supabase@latest functions deploy avisos --remote --use-api`.
+
+## Publicar una versión
+
+En `ngsw-config.json`, cambia `version` y escribe en `novedades` lo que se nota desde fuera, en una o
+dos frases. Al subirla, quien tenga la app abierta ve una ventana con esas novedades y el botón para
+recargar. Si está escribiendo algo, la ventana espera a que salga de la pantalla.
+
+## Diseño
+
+- Colores, letras y piezas comunes: `src/styles.scss` y `src/estilos/_formularios.scss`.
+- Campos: `app-campo` para escribir y `app-opciones` para elegir, en `src/app/ui/`.
+- Ayuda: todos los textos están en `src/app/ayuda/temas.ts`, con las pantallas a las que corresponden.
+
+La foto de la entrada es
+[Group of olive trees Portugal](<https://commons.wikimedia.org/wiki/File:Group_of_olive_trees_Portugal_(53355016400).jpg>),
+de Johan Schepers, con licencia CC0. El dibujo del olivar es propio.

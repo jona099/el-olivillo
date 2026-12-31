@@ -74,7 +74,7 @@ test('agua, luz, cuentas, cosecha y lluvia, también sin cobertura', async () =>
   await p.waitForFunction(
     () => document.querySelector('[formcontrolname=coste]')?.value === '0.24',
   );
-  assert.equal(await p.getByLabel('Agua (m³)').inputValue(), '6');
+  assert.equal(await p.getByLabel('Agua').inputValue(), '6');
   await captura(p, 'riego-hecho');
   await p.getByRole('button', { name: 'Guardar' }).click();
   await visible(p.getByText('Hecho', { exact: true }));

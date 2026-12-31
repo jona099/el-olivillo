@@ -9,6 +9,7 @@ import { fechaCorta, hoy, sumar, textoRepeticion } from '../core/fechas';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { Sincronizacion } from '../core/sincronizacion';
+import { Cabecera } from '../ui/cabecera';
 import { Esqueleto } from '../ui/esqueleto';
 import { Interfaz } from '../ui/interfaz';
 import { Vacio } from '../ui/vacio';
@@ -18,10 +19,10 @@ const HECHAS_VISIBLES = 20;
 
 @Component({
   selector: 'app-tareas',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, Esqueleto, Vacio],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, Cabecera, Esqueleto, Vacio],
   host: { '(document:visibilitychange)': 'dia.set(hoy())' },
   template: `
-    <h1>Tareas</h1>
+    <app-cabecera titulo="Tareas" [volver]="null" />
     @if (!grupos() || sincronizacion.primeraDescarga()) {
       <app-esqueleto [filas]="5" />
     } @else {
@@ -30,7 +31,7 @@ const HECHAS_VISIBLES = 20;
           <h2 [class.atrasadas]="g.nombre === 'Atrasadas'">
             {{ g.nombre }} <span class="contador">{{ g.tareas.length }}</span>
           </h2>
-          <ul>
+          <ul class="lista">
             @for (t of g.tareas; track t.id) {
               <li class="entra" [style.--i]="$index">
                 @if (t.hecha_en) {
@@ -48,11 +49,14 @@ const HECHAS_VISIBLES = 20;
                     />
                   </button>
                 }
-                <a [routerLink]="['/tareas', t.id]">
-                  <span class="nombre">{{ t.titulo }}</span>
-                  <span class="detalle">
-                    {{ t.hecha_en ?? t.fecha | date: 'd MMM y' }}{{ t.detalle }}
+                <a class="fila" [routerLink]="['/tareas', t.id]">
+                  <span class="textos">
+                    <strong>{{ t.titulo }}</strong>
+                    <span class="linea">
+                      {{ t.hecha_en ?? t.fecha | date: 'd MMM y' }}{{ t.detalle }}
+                    </span>
                   </span>
+                  <mat-icon class="seguir" svgIcon="seguir" aria-hidden="true" />
                 </a>
               </li>
             }
@@ -80,59 +84,43 @@ const HECHAS_VISIBLES = 20;
       padding-bottom: 56px;
     }
     .atrasadas {
-      color: var(--color-acento);
+      color: var(--color-aviso);
     }
     .contador {
       display: inline-grid;
       place-items: center;
-      min-width: 26px;
-      height: 24px;
+      min-width: 28px;
+      height: 26px;
       box-sizing: border-box;
       margin-left: 4px;
       padding: 0 8px;
       border-radius: 999px;
-      background: var(--color-superficie);
-      color: var(--color-suave);
-      font: 600 12.5px var(--letra);
+      background: var(--color-primario);
+      color: var(--color-sobre-primario);
+      font: 600 13px var(--letra);
       vertical-align: middle;
     }
-    ul {
-      margin: 0;
-      padding: 0;
-      border: 1px solid var(--color-borde);
-      border-radius: var(--radio);
-      background: var(--color-superficie);
-      list-style: none;
-      overflow: hidden;
+    .atrasadas .contador {
+      background: var(--color-acento);
+      color: #fff;
     }
     li {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto 1fr;
       align-items: center;
-      min-height: 68px;
-      padding: 0 8px;
+      padding-left: 10px;
     }
-    li + li {
-      border-top: 1px solid var(--color-borde);
+    li::before {
+      grid-column: 1 / -1;
     }
-    a:not(.anadir) {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-width: 0;
-      padding: 10px 8px;
-      color: inherit;
-      text-decoration: none;
-      overflow-wrap: anywhere;
+    .fila {
+      padding-left: 10px;
     }
-    .nombre {
-      font-weight: 600;
-    }
-    .detalle {
-      color: var(--color-suave);
-      font-size: 14px;
+    /* El círculo que se toca al terminar. */
+    li > button {
+      color: var(--color-aviso);
     }
     .hecha {
-      flex: none;
       margin: 12px;
       color: var(--color-primario);
     }

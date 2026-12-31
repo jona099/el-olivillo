@@ -232,14 +232,17 @@ export async function captura(p, nombre) {
 
 const quieta = (p) => p.waitForFunction(() => !document.documentElement.dataset.transicion);
 
-/** Elige una opción de un desplegable. */
+/** Elige una opción, sean botones a la vista o un desplegable. */
 export async function elegir(p, campo, opcion) {
-  const c = p.getByRole('combobox', { name: new RegExp(`^${campo}`) });
-  await c.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const name = new RegExp(`^${campo}`);
+  const c = p.getByRole('radiogroup', { name }).or(p.getByRole('combobox', { name }));
+  await c.waitFor();
   await quieta(p);
-  await c.click({ force: true });
-  await p.getByRole('option', { name: opcion }).click();
-  await p.getByRole('listbox').waitFor({ state: 'detached' });
+  if ((await c.evaluate((e) => e.tagName)) !== 'SELECT')
+    return c.getByRole('radio', { name: opcion, exact: true }).click();
+  const textos = await c.locator('option').allTextContents();
+  const label = textos.find((t) => (opcion instanceof RegExp ? opcion.test(t) : t === opcion));
+  await c.selectOption({ label });
 }
 
 /** Abre una pantalla desde la sección Más. */
@@ -248,7 +251,10 @@ export async function abrir(p, nombre) {
   await p.getByRole('navigation').getByRole('link', { name: 'Más' }).click();
   await p.getByRole('heading', { name: 'Más', exact: true }).waitFor();
   await quieta(p);
-  await p.getByRole('link', { name: new RegExp(`^${nombre}`) }).click();
+  await p
+    .getByRole('main')
+    .getByRole('link', { name: new RegExp(`^${nombre}`) })
+    .click();
   await p.getByRole('heading', { name: nombre, level: 1 }).waitFor();
   await quieta(p);
 }

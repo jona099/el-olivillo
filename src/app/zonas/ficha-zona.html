@@ -1,8 +1,4 @@
-<div class="titulo">
-  <a mat-icon-button routerLink="/plano" aria-label="Volver">
-    <mat-icon svgIcon="volver" />
-  </a>
-  <h1>{{ zona()?.nombre ?? (id() ? 'Zona' : 'Zona nueva') }}</h1>
+<app-cabecera [titulo]="zona()?.nombre ?? (id() ? 'Zona' : 'Zona nueva')" volver="/plano">
   @if (zona() && parcela.puedeEditar()) {
     <a
       mat-icon-button
@@ -16,7 +12,7 @@
       <mat-icon svgIcon="borrar" />
     </button>
   }
-</div>
+</app-cabecera>
 
 @if (noExiste()) {
   <app-vacio class="entra" icono="plano" titulo="Esta zona ya no existe." />
@@ -30,102 +26,82 @@
       </span>
     }
     <span class="pildora">Superficie: {{ textoSuperficie(superficie_m2()) }}</span>
+    @if (zona()?.arboles; as n) {
+      <span class="pildora">{{ n === 1 ? '1 árbol' : n + ' árboles' }}</span>
+    }
   </p>
 
   @if (id()) {
-    <section>
-      <div class="encabezado">
-        <h2>Tareas</h2>
-        @if (parcela.puedeEditar()) {
-          <a mat-stroked-button routerLink="/tareas/nueva" [queryParams]="{ zona: id() }">
-            Nueva tarea aquí
-          </a>
-        }
+    @if (parcela.puedeEditar()) {
+      <div class="acciones">
+        <a mat-flat-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
+          Apuntar labor aquí
+        </a>
+        <a mat-stroked-button routerLink="/tareas/nueva" [queryParams]="{ zona: id() }">
+          Nueva tarea aquí
+        </a>
       </div>
-      @if (tareas().length) {
-        <mat-nav-list>
-          @for (t of tareas(); track t.id) {
-            <a mat-list-item [routerLink]="['/tareas', t.id]" [queryParams]="{ zona: id() }">
-              <span matListItemTitle>{{ t.titulo }}</span>
-              <span matListItemLine>
-                {{ t.fecha | date: 'd MMM y' }}{{ t.repetir_cada ? ' · ' + repeticion(t) : '' }}
-              </span>
-            </a>
-          }
-        </mat-nav-list>
-      } @else {
-        <p class="nada">No hay tareas pendientes en esta zona.</p>
-      }
-    </section>
-    <section>
-      <div class="encabezado">
-        <h2>Historial</h2>
-        @if (parcela.puedeEditar()) {
-          <a mat-stroked-button routerLink="/labores/nueva" [queryParams]="{ zona: id() }">
-            Apuntar labor aquí
-          </a>
-        }
-      </div>
-      @if (labores().length) {
-        <mat-nav-list>
-          @for (l of labores(); track l.id) {
-            <a mat-list-item [routerLink]="['/labores', l.id]" [queryParams]="{ zona: id() }">
-              <mat-icon matListItemIcon [svgIcon]="l.tipo" aria-hidden="true" />
-              <span matListItemTitle>{{ titulo(l) }}</span>
-              <span matListItemLine>{{ (l.fecha | date: 'd MMM y') + detalle(l) }}</span>
-            </a>
-          }
-        </mat-nav-list>
-      } @else {
-        <p class="nada">Todavía no hay labores en esta zona.</p>
-      }
-    </section>
+    }
+    <h2>Tareas pendientes</h2>
+    @if (tareas().length) {
+      <app-filas nombre="Tareas pendientes" [filas]="tareas()" />
+    } @else {
+      <p class="apagado">No hay ninguna en esta zona.</p>
+    }
+    <h2>Historial</h2>
+    @if (labores().length) {
+      <app-filas nombre="Historial" [filas]="labores()" />
+    } @else {
+      <p class="apagado">Todavía no hay labores en esta zona.</p>
+    }
     <h2>Datos</h2>
   }
   <form [formGroup]="formulario" (ngSubmit)="guardar()">
-    <mat-form-field appearance="outline">
-      <mat-label>Nombre</mat-label>
-      <input matInput formControlName="nombre" />
-      <mat-error>Ponle un nombre de hasta 100 letras.</mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Tipo</mat-label>
-      <mat-select formControlName="tipo">
-        @for (t of tipos; track t) {
-          <mat-option [value]="t">{{ tipo[t].nombre }}</mat-option>
-        }
-      </mat-select>
-      <mat-error>Elige el tipo de zona.</mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Cultivo</mat-label>
-      <input matInput formControlName="cultivo" />
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Variedad</mat-label>
-      <input matInput formControlName="variedad" />
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Número de árboles</mat-label>
-      <input matInput type="number" inputmode="numeric" formControlName="arboles" />
-      <mat-error>Escribe un número entero.</mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Marco de plantación</mat-label>
-      <input matInput formControlName="marco" />
-      <mat-hint>Por ejemplo, 6 × 6 m</mat-hint>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Año de plantación</mat-label>
-      <input matInput type="number" inputmode="numeric" formControlName="ano_plantacion" />
-      <mat-error>Escribe el año con cuatro cifras.</mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Nota</mat-label>
-      <textarea matInput formControlName="nota" rows="3"></textarea>
-    </mat-form-field>
+    <section class="bloque">
+      <app-campo etiqueta="Nombre" icono="etiqueta" siFalla="Ponle un nombre de hasta 100 letras.">
+        <input formControlName="nombre" placeholder="Olivar de arriba, huerta…" />
+      </app-campo>
+      <app-opciones
+        etiqueta="Tipo"
+        siFalla="Elige el tipo de zona."
+        formControlName="tipo"
+        [opciones]="tipos"
+      />
+    </section>
+    <section class="bloque">
+      <h2>Lo que hay plantado</h2>
+      <app-campo class="medio" etiqueta="Cultivo" icono="planta">
+        <input formControlName="cultivo" placeholder="Olivo" />
+      </app-campo>
+      <app-campo class="medio" etiqueta="Variedad" icono="etiqueta">
+        <input formControlName="variedad" placeholder="Picual" />
+      </app-campo>
+      <app-campo
+        etiqueta="Número de árboles"
+        icono="arbol"
+        ayuda="Sirve para calcular los kilos por árbol en la cosecha."
+        siFalla="Escribe un número entero."
+      >
+        <input type="number" inputmode="numeric" formControlName="arboles" />
+      </app-campo>
+      <app-campo etiqueta="Marco de plantación" icono="marco" ayuda="La distancia entre árboles.">
+        <input formControlName="marco" placeholder="6 × 6 m" />
+      </app-campo>
+      <app-campo
+        etiqueta="Año de plantación"
+        icono="calendario"
+        siFalla="Escribe el año con cuatro cifras."
+      >
+        <input type="number" inputmode="numeric" formControlName="ano_plantacion" />
+      </app-campo>
+      <app-campo etiqueta="Nota" icono="nota">
+        <textarea formControlName="nota" rows="3"></textarea>
+      </app-campo>
+    </section>
     @if (parcela.puedeEditar()) {
-      <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
+      <div class="guardar">
+        <button mat-flat-button type="submit" [appOcupado]="guardando()">Guardar</button>
+      </div>
     }
   </form>
 }

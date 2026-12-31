@@ -1,28 +1,38 @@
-<div class="titulo">
-  <a mat-icon-button routerLink="/" aria-label="Volver">
-    <mat-icon svgIcon="volver" />
-  </a>
-  <h1>Cuenta</h1>
-</div>
-<div class="perfil entra">
-  <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
+<app-cabecera titulo="Mi cuenta" volver="/" />
+
+<section class="resumen perfil entra">
+  <span class="inicial" aria-hidden="true">
+    @if (inicial(); as i) {
+      {{ i }}
+    } @else {
+      <mat-icon svgIcon="persona" />
+    }
+  </span>
   <p>
-    <strong>{{ parcela.nombreDe(undefined) }}</strong>
+    <strong>{{ parcela.nombreDe(undefined) || 'Tu usuario' }}</strong>
     <span>{{ sesion.usuario()?.email }}</span>
     @if (parcela.parcela(); as p) {
-      <span>Parcela: {{ p.nombre }}</span>
+      <span
+        >{{ parcela.puedeEditar() ? 'Puedes ver y cambiar' : 'Puedes ver' }} {{ p.nombre }}</span
+      >
     }
   </p>
-</div>
+</section>
 
 <section class="tarjeta entra" style="--i: 1">
-  <h2>Sincronización</h2>
-  <p role="status">
-    {{ sincronizacion.estado().texto }}.
-    @if (sincronizacion.ultimaVez(); as cuando) {
-      Última vez a las {{ cuando | date: 'H:mm' }}.
-    }
-  </p>
+  <div class="encabezado">
+    <app-sello [icono]="sincronizacion.estado().icono" />
+    <div>
+      <h2>Sincronización</h2>
+      <p role="status">
+        {{ sincronizacion.estado().texto }}.
+        @if (sincronizacion.ultimaVez(); as cuando) {
+          Última vez a las {{ cuando | date: 'H:mm' }}.
+        }
+      </p>
+    </div>
+  </div>
+  <p class="apagado">Se hace sola al tener cobertura. El botón es por si tienes prisa.</p>
   <button mat-stroked-button type="button" [appOcupado]="sincronizando()" (click)="sincronizar()">
     Sincronizar ahora
   </button>
@@ -40,35 +50,94 @@
   }
 </section>
 
-<section class="tarjeta entra" style="--i: 2">
-  <h2>Avisos</h2>
-  <a mat-stroked-button routerLink="/tiempo/avisos">Configurar avisos</a>
-</section>
+<ul class="lista entra" style="--i: 2">
+  <li>
+    <a class="fila" routerLink="/tiempo/avisos">
+      <app-sello icono="aviso" />
+      <span class="textos">
+        <strong>Configurar avisos</strong>
+        <span class="linea">
+          {{ avisosMovil.activo() ? 'Activados en este móvil' : 'Desactivados en este móvil' }}
+        </span>
+      </span>
+      <mat-icon class="seguir" svgIcon="seguir" aria-hidden="true" />
+    </a>
+  </li>
+  <li>
+    <a class="fila" routerLink="/ayuda">
+      <app-sello icono="ayuda" />
+      <span class="textos">
+        <strong>Ayuda</strong>
+        <span class="linea">Cómo se hace cada cosa, paso a paso</span>
+      </span>
+      <mat-icon class="seguir" svgIcon="seguir" aria-hidden="true" />
+    </a>
+  </li>
+  <li>
+    <details>
+      <summary class="fila">
+        <app-sello icono="clave" />
+        <span class="textos">
+          <strong>Cambiar contraseña</strong>
+          <span class="linea">Hace falta cobertura</span>
+        </span>
+        <mat-icon class="seguir" svgIcon="seguir" aria-hidden="true" />
+      </summary>
+      <form [formGroup]="formulario" (ngSubmit)="cambiarClave()">
+        <input
+          hidden
+          type="email"
+          autocomplete="username"
+          [value]="sesion.usuario()?.email"
+          readonly
+        />
+        <app-campo
+          etiqueta="Contraseña actual"
+          icono="candado"
+          siFalla="Escribe tu contraseña actual."
+        >
+          <input type="password" formControlName="vieja" autocomplete="current-password" />
+        </app-campo>
+        <app-campo
+          etiqueta="Contraseña nueva"
+          icono="clave"
+          ayuda="10 letras o más. Una frase corta es fácil de recordar."
+        >
+          <input type="password" formControlName="nueva" autocomplete="new-password" />
+        </app-campo>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        <button mat-flat-button type="submit" [appOcupado]="enviando()">Cambiar contraseña</button>
+      </form>
+    </details>
+  </li>
+</ul>
 
 <section class="tarjeta entra" style="--i: 3">
-  <h2>Cambiar contraseña</h2>
-  <form [formGroup]="formulario" (ngSubmit)="cambiarClave()">
-    <input hidden type="email" autocomplete="username" [value]="sesion.usuario()?.email" readonly />
-    <mat-form-field appearance="outline">
-      <mat-label>Contraseña actual</mat-label>
-      <input matInput type="password" formControlName="vieja" autocomplete="current-password" />
-      <mat-error>Escribe tu contraseña actual.</mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Contraseña nueva</mat-label>
-      <input matInput type="password" formControlName="nueva" autocomplete="new-password" />
-      <mat-hint>Mínimo 10 caracteres</mat-hint>
-      <mat-error>Mínimo 10 caracteres.</mat-error>
-    </mat-form-field>
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-    <button mat-stroked-button type="submit" [appOcupado]="enviando()">Cambiar contraseña</button>
-  </form>
+  <div class="encabezado">
+    <app-sello icono="recargar" />
+    <div>
+      <h2>Versión {{ version }}</h2>
+      <p>
+        {{
+          actualizacion.nueva() ? 'Hay una nueva lista para usar.' : 'Las nuevas te avisan solas.'
+        }}
+      </p>
+    </div>
+  </div>
+  <button mat-stroked-button type="button" [appOcupado]="buscando()" (click)="buscarVersion()">
+    {{ actualizacion.nueva() ? 'Ver la versión nueva' : 'Buscar actualización' }}
+  </button>
 </section>
 
 <section class="tarjeta entra" style="--i: 4">
-  <h2>Cerrar sesión</h2>
-  <p>Se borran los datos guardados en este móvil. Lo sincronizado no se pierde.</p>
+  <div class="encabezado">
+    <app-sello class="tinta-tierra" icono="salir" />
+    <div>
+      <h2>Salir</h2>
+      <p>Se borran los datos de este móvil. Lo sincronizado no se pierde.</p>
+    </div>
+  </div>
   <button mat-stroked-button type="button" (click)="salir()">Cerrar sesión</button>
 </section>

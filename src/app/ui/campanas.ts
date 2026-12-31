@@ -26,12 +26,16 @@ import { AjustesFinca } from '../core/ajustes';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
-      padding: 4px;
-      border: 1px solid var(--color-borde);
+      margin-bottom: 16px;
+      padding: 5px;
       border-radius: 999px;
+      box-shadow: var(--canto);
       background: var(--color-superficie);
       font-weight: 600;
+    }
+    :host-context(.bloque) {
+      background: var(--color-campo);
+      box-shadow: none;
     }
     button {
       display: grid;
@@ -40,7 +44,7 @@ import { AjustesFinca } from '../core/ajustes';
       height: 44px;
       border: 0;
       border-radius: 50%;
-      background: var(--color-relleno);
+      background: var(--tinta-fondo);
       color: var(--color-primario);
       cursor: pointer;
     }

@@ -115,7 +115,8 @@ const PANTALLAS = `
   maquinas maquinas/${id(9)} cuaderno cuaderno/nuevo cuaderno/${id(11)} poda comparar exportar
   ajustes ficha/riego ficha/riego/${id(5)} ficha/pozo ficha/contador ficha/movimiento ficha/cosecha
   ficha/lluvia ficha/articulo ficha/stock?articulo_id=${id(8)} ficha/maquina
-  ficha/mantenimiento?maquina_id=${id(9)} ficha/poda labores/nueva?tipo=riego tareas tiempo cuenta`
+  ficha/mantenimiento?maquina_id=${id(9)} ficha/poda labores/nueva?tipo=riego tareas tareas/nueva
+  tiempo tiempo/avisos plano/contorno zonas/${ZONA} cuenta ayuda ?inicio`
   .trim()
   .split(/\s+/);
 
@@ -142,7 +143,7 @@ test('ninguna pantalla se sale del ancho ni tiene fallos de accesibilidad', asyn
         // El permiso para editar llega un poco después y los campos cambian de color al activarse.
         await q.waitForFunction(
           () =>
-            !document.querySelector('form .mat-form-field-disabled') &&
+            !document.querySelector('form :is(input, select, textarea):disabled') &&
             !document.getAnimations().some((a) => a.playState === 'running'),
         );
         const sobra = await q.evaluate(

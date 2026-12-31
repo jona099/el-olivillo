@@ -1,14 +1,10 @@
-<div class="titulo">
-  <a mat-icon-button routerLink="/cuaderno" aria-label="Volver">
-    <mat-icon svgIcon="volver" />
-  </a>
-  <h1>{{ original() ? 'Corregir tratamiento' : 'Tratamiento' }}</h1>
+<app-cabecera [titulo]="original() ? 'Corregir tratamiento' : 'Tratamiento'" volver="/cuaderno">
   @if (borrador() && parcela.puedeEditar()) {
     <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar tratamiento">
       <mat-icon svgIcon="borrar" />
     </button>
   }
-</div>
+</app-cabecera>
 
 @if (noExiste()) {
   <app-vacio class="entra" icono="cuaderno" titulo="Este tratamiento ya no existe." />
@@ -71,10 +67,16 @@
   <form [formGroup]="grupo()!" (ngSubmit)="guardar(true)">
     <app-campos [campos]="campos()" [grupo]="grupo()!" />
     @if (parcela.puedeEditar()) {
-      <button mat-flat-button type="submit" [appOcupado]="guardando()">Confirmar</button>
-      <button mat-stroked-button type="button" [disabled]="guardando()" (click)="guardar(false)">
-        Guardar sin confirmar
-      </button>
+      <p class="ayuda">
+        Al confirmar queda en el cuaderno y ya no se puede cambiar, solo rectificar. Si te falta
+        algo, guárdalo sin confirmar.
+      </p>
+      <div class="guardar">
+        <button mat-flat-button type="submit" [appOcupado]="guardando()">Confirmar</button>
+        <button mat-stroked-button type="button" [disabled]="guardando()" (click)="guardar(false)">
+          Guardar sin confirmar
+        </button>
+      </div>
     }
   </form>
 }

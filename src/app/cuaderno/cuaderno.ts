@@ -66,7 +66,7 @@ import { Vacio } from '../ui/vacio';
     }
     .plazo {
       margin-top: 0;
-      color: var(--color-acento);
+      color: var(--color-aviso);
       font-weight: 600;
     }
     .sacar {

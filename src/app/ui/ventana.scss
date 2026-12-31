@@ -1,0 +1,75 @@
+// Ventana en mitad de la pantalla: la pregunta y el aviso de versión nueva.
+.ventana {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  padding: 28px 20px 20px;
+  overflow: auto;
+  border: 0;
+  border-radius: 28px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px) scale(0.96);
+  transition:
+    opacity 200ms ease-out,
+    transform 320ms var(--curva),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+
+  &::backdrop {
+    background: rgb(58 42 29 / 55%);
+    opacity: 0;
+    transition:
+      opacity 200ms ease-out,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  &[open],
+  &[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    &[open] {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+
+    &[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  h2 {
+    margin: 14px 0 6px;
+    font: 500 22px/1.25 var(--letra-titulos);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    color: var(--color-suave);
+    text-wrap: pretty;
+  }
+}
+
+.botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 24px;
+
+  button {
+    height: auto;
+    min-height: 48px;
+    padding: 6px 12px;
+  }
+
+  .peligro {
+    --mat-button-filled-container-color: var(--color-aviso);
+    --mat-button-filled-label-text-color: #fff;
+  }
+}

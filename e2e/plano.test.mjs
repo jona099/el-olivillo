@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { datos, movil, visible } from './entorno.mjs';
+import { datos, elegir, movil, visible } from './entorno.mjs';
 
 test('contorno del Catastro, zona dibujada, labor en la zona y plano sin red', async () => {
   const { p, red, errores } = await movil('ana@prueba.test');
@@ -43,8 +43,7 @@ test('contorno del Catastro, zona dibujada, labor en la zona y plano sin red', a
   await captura('dibujar');
   await p.getByRole('button', { name: 'Guardar forma' }).click();
   await p.getByLabel('Nombre').fill('Huerta');
-  await p.getByRole('combobox', { name: 'Tipo' }).click();
-  await p.getByRole('option', { name: 'Huerta' }).click();
+  await elegir(p, 'Tipo', 'Huerta');
   await p.getByLabel('Número de árboles').fill('12');
   await p.getByRole('button', { name: 'Guardar' }).click();
   await visible(p.getByRole('link', { name: /Huerta/ }));
@@ -83,8 +82,7 @@ test('contorno del Catastro, zona dibujada, labor en la zona y plano sin red', a
   await p.waitForTimeout(2500);
   await red(false);
   await p.getByRole('link', { name: 'Apuntar labor aquí' }).click();
-  await p.getByRole('combobox', { name: 'Tipo' }).click();
-  await p.getByRole('option', { name: 'Riego' }).click();
+  await elegir(p, 'Qué has hecho', 'Riego');
   await p.getByRole('button', { name: 'Guardar' }).click();
   await visible(p.getByRole('link', { name: /Riego/ }));
   await captura('ficha');

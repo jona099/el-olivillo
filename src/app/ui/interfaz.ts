@@ -52,16 +52,10 @@ export class Interfaz {
     this.mostrar('error', texto);
   }
 
-  /** Se queda hasta que se pulse. */
-  fijo(texto: string, accion: Accion): void {
-    this.mostrar('info', texto, accion, Infinity);
-  }
-
-  private mostrar(tono: Tono, texto: string, accion?: Accion, ms?: number): void {
+  private mostrar(tono: Tono, texto: string, accion?: Accion): void {
     clearTimeout(this.reloj);
     this.mensaje.set({ id: ++this.siguiente, tono, texto, accion });
-    const duracion = ms ?? (accion ? CON_ACCION_MS : NORMAL_MS);
-    if (duracion !== Infinity) this.reloj = setTimeout(() => this.cerrarMensaje(), duracion);
+    this.reloj = setTimeout(() => this.cerrarMensaje(), accion ? CON_ACCION_MS : NORMAL_MS);
   }
 
   cerrarMensaje(): void {

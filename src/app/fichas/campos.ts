@@ -9,15 +9,16 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { map, startWith, switchMap } from 'rxjs';
 import { MESES } from '../calculos/poda';
 import type { Tramo } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
+import { Campo as CampoVisual } from '../ui/campo';
+import { atajosPasado } from '../ui/formularios';
+import { type Opcion, Opciones } from '../ui/opciones';
+import { opcionesZona } from '../zonas/tipos';
 
 export type Valor = string | number | boolean | null | number[] | Tramo[];
 export type Valores = Record<string, Valor>;
@@ -43,7 +44,16 @@ export interface Campo {
   max?: number;
   sufijo?: string;
   ayuda?: string;
-  opciones?: { valor: string | null; nombre: string }[];
+  /** Se ve dentro del campo mientras está vacío. */
+  ejemplo?: string;
+  icono?: string;
+  /** Comparte línea con el siguiente. */
+  medio?: boolean;
+  /** Empieza un bloque nuevo, con este título si no va vacío. */
+  bloque?: string;
+  /** Botones de hoy y ayer. */
+  atajos?: boolean;
+  opciones?: Opcion[];
   inicial?: Valor;
   /** No se puede cambiar una vez guardado. */
   fijo?: boolean;
@@ -118,17 +128,22 @@ export const NOMBRES_DIA = [
   'domingo',
 ];
 
-/** Pinta los campos de una ficha. */
+const ICONOS: Partial<Record<Campo['tipo'], string>> = {
+  fecha: 'calendario',
+  hora: 'reloj',
+  nota: 'nota',
+};
+
+/** Pinta los campos de una ficha, por bloques. */
 @Component({
   selector: 'app-campos',
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatSelectModule,
     MatSlideToggleModule,
+    CampoVisual,
+    Opciones,
   ],
   templateUrl: './campos.html',
   styleUrl: './campos.scss',
@@ -137,7 +152,9 @@ export class Campos {
   readonly campos = input.required<Campo[]>();
   readonly grupo = input.required<FormGroup<Record<string, FormControl<Valor>>>>();
 
-  protected readonly meses = MESES;
+  protected readonly meses: Opcion[] = MESES.map((nombre, i) => ({ valor: i + 1, nombre }));
+  protected readonly iconos = ICONOS;
+  protected readonly atajos = atajosPasado();
   protected readonly dias = DIAS;
   protected readonly nombresDia = NOMBRES_DIA;
 
@@ -152,16 +169,31 @@ export class Campos {
     ),
     { initialValue: {} as Valores },
   );
-  protected readonly visibles = computed(() =>
-    this.campos().filter((c) => !c.si || c.si(this.valores())),
-  );
+  protected readonly bloques = computed(() => {
+    const bloques: { clave: string; titulo?: string; campos: Campo[] }[] = [];
+    for (const c of this.campos()) {
+      if (c.bloque !== undefined || !bloques.length)
+        bloques.push({ clave: c.clave, titulo: c.bloque, campos: [] });
+      if (!c.si || c.si(this.valores())) bloques.at(-1)!.campos.push(c);
+    }
+    return bloques.filter((b) => b.campos.length);
+  });
   private readonly todas = enVivo((bd) => bd.zonas.toArray(), []);
   /** Una borrada solo aparece si ya estaba elegida. */
   protected readonly zonas = computed(() =>
-    this.todas()
-      .filter((z) => !z.borrado_en || z.id === this.valores()['zona_id'])
-      .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    opcionesZona(
+      this.todas()
+        .filter((z) => !z.borrado_en || z.id === this.valores()['zona_id'])
+        .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    ),
   );
+
+  /** Los campos que no son un control de verdad enseñan su fallo aquí. */
+  protected falla(clave: string): boolean {
+    this.valores();
+    const c = this.grupo().controls[clave];
+    return c.touched && c.invalid;
+  }
 
   protected diasDe(clave: string): number[] {
     return (this.valores()[clave] ?? []) as number[];

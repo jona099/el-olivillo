@@ -4,8 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { nombreDia } from '../core/fechas';
+import { Cabecera } from '../ui/cabecera';
 import { Esqueleto } from '../ui/esqueleto';
 import { Ocupado } from '../ui/ocupado';
+import { Sello } from '../ui/sello';
 import { Vacio } from '../ui/vacio';
 import { cielo } from './cielo';
 import { Previsiones } from './previsiones';
@@ -18,8 +20,10 @@ import { Previsiones } from './previsiones';
     RouterLink,
     MatButtonModule,
     MatIconModule,
+    Cabecera,
     Esqueleto,
     Ocupado,
+    Sello,
     Vacio,
   ],
   templateUrl: './tiempo.html',

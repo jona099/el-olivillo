@@ -1,13 +1,15 @@
-.reabrir {
-  margin-bottom: 16px;
-}
-
-mat-slide-toggle {
-  margin: 4px 0 12px;
-}
-
-.repeticion {
+.hecha {
   display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 12px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px 14px;
+
+  p {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  button {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,26 +1,27 @@
-import { DatePipe, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { Component, type OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
-import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { type Forma, TIPOS_ZONA, type TipoZona, type Zona } from '../core/bd-local';
+import type { Forma, TipoZona, Zona } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
-import { textoRepeticion } from '../core/fechas';
+import { fechaCorta, textoRepeticion } from '../core/fechas';
 import { textoSuperficie } from '../core/geometria';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
 import { detalleLabor, tituloLabor } from '../labores/tipos';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
 import { Esqueleto } from '../ui/esqueleto';
+import { type Fila, ListaFilas } from '../ui/filas';
+import { todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { Opciones } from '../ui/opciones';
 import type { ConCambios } from '../ui/transiciones';
 import { Vacio } from '../ui/vacio';
-import { TIPO_ZONA } from './tipos';
+import { OPCIONES_TIPO_ZONA, TIPO_ZONA } from './tipos';
 
 const texto = (maximo: number) =>
   new FormControl('', { nonNullable: true, validators: Validators.maxLength(maximo) });
@@ -28,17 +29,16 @@ const texto = (maximo: number) =>
 @Component({
   selector: 'app-ficha-zona',
   imports: [
-    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatListModule,
-    MatSelectModule,
+    Cabecera,
+    Campo,
     Esqueleto,
+    ListaFilas,
     Ocupado,
+    Opciones,
     Vacio,
   ],
   templateUrl: './ficha-zona.html',
@@ -52,11 +52,8 @@ export class FichaZona implements OnInit, ConCambios {
   private readonly router = inject(Router);
   private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
-  protected readonly tipos = TIPOS_ZONA;
+  protected readonly tipos = OPCIONES_TIPO_ZONA;
   protected readonly tipo = TIPO_ZONA;
-  protected readonly titulo = tituloLabor;
-  protected readonly detalle = detalleLabor;
-  protected readonly repeticion = textoRepeticion;
   protected readonly textoSuperficie = textoSuperficie;
 
   /** Forma dibujada en el plano, que llega con la navegación. */
@@ -78,12 +75,30 @@ export class FichaZona implements OnInit, ConCambios {
     (bd) => bd.labores.orderBy('fecha').reverse().toArray(),
     [],
   );
-  protected readonly labores = computed(() =>
-    this.todasLasLabores().filter((l) => l.zona_id === this.id() && !l.borrado_en),
+  protected readonly labores = computed<Fila[]>(() =>
+    this.todasLasLabores()
+      .filter((l) => l.zona_id === this.id() && !l.borrado_en)
+      .map((l) => ({
+        id: l.id,
+        enlace: ['/labores', l.id],
+        parametros: { zona: this.id() },
+        icono: l.tipo,
+        titulo: tituloLabor(l),
+        linea: fechaCorta(l.fecha) + detalleLabor(l),
+      })),
   );
   private readonly todasLasTareas = enVivo((bd) => bd.tareas.orderBy('fecha').toArray(), []);
-  protected readonly tareas = computed(() =>
-    this.todasLasTareas().filter((t) => t.zona_id === this.id() && !t.borrado_en && !t.hecha_en),
+  protected readonly tareas = computed<Fila[]>(() =>
+    this.todasLasTareas()
+      .filter((t) => t.zona_id === this.id() && !t.borrado_en && !t.hecha_en)
+      .map((t) => ({
+        id: t.id,
+        enlace: ['/tareas', t.id],
+        parametros: { zona: this.id() },
+        icono: 'tareas',
+        titulo: t.titulo,
+        linea: [fechaCorta(t.fecha), textoRepeticion(t)].filter(Boolean).join(' · '),
+      })),
   );
   protected readonly guardando = signal(false);
 
@@ -136,7 +151,7 @@ export class FichaZona implements OnInit, ConCambios {
   protected async guardar(): Promise<void> {
     const bd = this.sesion.bd();
     const parcela_id = this.parcela.parcela()?.id;
-    if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
+    if (!bd || !parcela_id || this.guardando() || !todoBien(this.formulario, this.ui)) return;
     const base =
       this.zona() ??
       (this.dibujo?.geometria && {

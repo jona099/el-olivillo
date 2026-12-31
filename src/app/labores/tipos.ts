@@ -1,4 +1,5 @@
-import type { Apero, Labor, TipoLabor } from '../core/bd-local';
+import { APEROS, type Apero, type Labor, TIPOS_LABOR, type TipoLabor } from '../core/bd-local';
+import type { Opcion } from '../ui/opciones';
 
 export const NOMBRE_LABOR: Record<TipoLabor, string> = {
   riego: 'Riego',
@@ -17,6 +18,17 @@ export const NOMBRE_APERO: Record<Apero, string> = {
   desbrozadora: 'Desbrozadora',
   otro: 'Otro',
 };
+
+/** Cada tipo se llama igual que su dibujo. */
+export const OPCIONES_LABOR: Opcion[] = TIPOS_LABOR.map((t) => ({
+  valor: t,
+  nombre: NOMBRE_LABOR[t],
+  icono: t,
+}));
+export const OPCIONES_APERO: Opcion[] = [
+  { valor: null, nombre: 'Sin indicar' },
+  ...APEROS.map((a) => ({ valor: a, nombre: NOMBRE_APERO[a] })),
+];
 
 export function tituloLabor({ tipo, apero }: Labor): string {
   return apero && apero !== 'otro'

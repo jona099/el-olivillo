@@ -11,48 +11,43 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { costeRiego } from '../calculos/luz';
 import { AjustesFinca } from '../core/ajustes';
-import {
-  APEROS,
-  type Apero,
-  type Foto,
-  type Labor,
-  TIPOS_LABOR,
-  type TipoLabor,
-} from '../core/bd-local';
+import type { Apero, Foto, Labor, TipoLabor } from '../core/bd-local';
 import { enVivo } from '../core/en-vivo';
 import { hoy } from '../core/fechas';
 import { comprimir } from '../core/imagen';
 import { ParcelaActiva } from '../core/parcela';
 import { Precios } from '../core/precios';
 import { Sesion } from '../core/sesion';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
 import { Esqueleto } from '../ui/esqueleto';
+import { atajosPasado, todoBien } from '../ui/formularios';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { type Opcion, Opciones } from '../ui/opciones';
 import type { ConCambios } from '../ui/transiciones';
 import { Vacio } from '../ui/vacio';
+import { opcionesZona } from '../zonas/tipos';
 import { FotoLabor } from './foto';
-import { NOMBRE_APERO, NOMBRE_LABOR } from './tipos';
+import { OPCIONES_APERO, OPCIONES_LABOR } from './tipos';
 
 @Component({
   selector: 'app-editar-labor',
   imports: [
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    Cabecera,
+    Campo,
     FotoLabor,
     Esqueleto,
     Ocupado,
+    Opciones,
     Vacio,
   ],
   templateUrl: './editar-labor.html',
@@ -74,10 +69,9 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   private readonly router = inject(Router);
   private readonly ui = inject(Interfaz);
   protected readonly parcela = inject(ParcelaActiva);
-  protected readonly tipos = TIPOS_LABOR;
-  protected readonly nombres = NOMBRE_LABOR;
-  protected readonly aperos = APEROS;
-  protected readonly nombreApero = NOMBRE_APERO;
+  protected readonly tipos = OPCIONES_LABOR;
+  protected readonly aperos = OPCIONES_APERO;
+  protected readonly atajos = atajosPasado();
 
   private readonly todasLasZonas = enVivo((bd) => bd.zonas.toArray(), []);
   /** Las borradas solo aparecen si la labor ya era de una de ellas. */
@@ -86,6 +80,7 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
       .filter((z) => !z.borrado_en || z.id === this.labor()?.zona_id)
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
   );
+  protected readonly opcionesDeZona = computed(() => opcionesZona(this.zonas()));
   protected readonly labor = signal<Labor | null>(null);
   protected readonly noExiste = signal(false);
   protected readonly cargando = computed(() => !!this.id() && !this.labor() && !this.noExiste());
@@ -101,6 +96,11 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   protected readonly maquinas = computed(() =>
     this.todasLasMaquinas().filter((m) => !m.borrado_en || m.id === this.labor()?.maquina_id),
   );
+
+  protected readonly opcionesDeMaquina = computed<Opcion[]>(() => [
+    { valor: null, nombre: 'Ninguna' },
+    ...this.maquinas().map((m) => ({ valor: m.id, nombre: m.nombre })),
+  ]);
 
   protected readonly formulario = new FormGroup({
     tipo: new FormControl<TipoLabor | null>(null, Validators.required),
@@ -229,7 +229,7 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   protected async guardar(): Promise<void> {
     const bd = this.sesion.bd();
     const parcela_id = this.labor()?.parcela_id ?? this.parcela.parcela()?.id;
-    if (this.formulario.invalid || !bd || !parcela_id || this.guardando()) return;
+    if (!bd || !parcela_id || this.guardando() || !todoBien(this.formulario, this.ui)) return;
     this.guardando.set(true);
     const ahora = new Date().toISOString();
     const { tipo, fecha, zona_id, apero, horas, coste, nota, hora, agua_m3, maquina_id } =
@@ -276,11 +276,11 @@ export class EditarLabor implements OnInit, OnDestroy, ConCambios {
   }
 
   /** A la ficha de la zona o al riego si se vino de ellos; si no, a la lista. */
-  protected volver(): void {
+  protected readonly volver = (): void => {
     if (this.zona()) void this.router.navigate(['/zonas', this.zona()]);
     else if (this.tipo() === 'riego') void this.router.navigateByUrl('/agua');
     else void this.router.navigateByUrl('/');
-  }
+  };
 
   protected async borrar(): Promise<void> {
     const bd = this.sesion.bd();

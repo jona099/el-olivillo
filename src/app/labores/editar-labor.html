@@ -1,14 +1,10 @@
-<div class="titulo">
-  <button mat-icon-button type="button" (click)="volver()" aria-label="Volver">
-    <mat-icon svgIcon="volver" />
-  </button>
-  <h1>{{ id() ? 'Labor' : 'Apuntar labor' }}</h1>
+<app-cabecera [titulo]="id() ? 'Labor' : 'Apuntar labor'" [alVolver]="volver">
   @if (labor() && parcela.puedeEditar()) {
     <button mat-icon-button type="button" (click)="borrar()" aria-label="Borrar labor">
       <mat-icon svgIcon="borrar" />
     </button>
   }
-</div>
+</app-cabecera>
 
 @if (noExiste()) {
   <app-vacio class="entra" icono="labores" titulo="Esta labor ya no existe." />
@@ -16,138 +12,130 @@
   <app-esqueleto [filas]="6" />
 } @else {
   <form [formGroup]="formulario" (ngSubmit)="guardar()">
-    <mat-form-field appearance="outline">
-      <mat-label>Tipo</mat-label>
-      <mat-select formControlName="tipo">
-        @for (t of tipos; track t) {
-          <mat-option [value]="t">{{ nombres[t] }}</mat-option>
-        }
-      </mat-select>
-      <mat-error>Elige el tipo de labor.</mat-error>
-    </mat-form-field>
-    @if (formulario.controls.tipo.value === 'tractor') {
-      <mat-form-field appearance="outline">
-        <mat-label>Apero</mat-label>
-        <mat-select formControlName="apero">
-          <mat-option [value]="null">Sin indicar</mat-option>
-          @for (a of aperos; track a) {
-            <mat-option [value]="a">{{ nombreApero[a] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-    <mat-form-field appearance="outline">
-      <mat-label>Fecha</mat-label>
-      <input matInput type="date" formControlName="fecha" />
-      <mat-error>Elige la fecha.</mat-error>
-    </mat-form-field>
-    @if (zonas().length) {
-      <mat-form-field appearance="outline">
-        <mat-label>Zona</mat-label>
-        <mat-select formControlName="zona_id">
-          <mat-option [value]="null">Toda la finca</mat-option>
-          @for (z of zonas(); track z.id) {
-            <mat-option [value]="z.id">{{ z.nombre }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-    <div class="pareja">
-      <mat-form-field appearance="outline">
-        <mat-label>Horas</mat-label>
-        <input matInput type="number" inputmode="decimal" step="any" formControlName="horas" />
-        <mat-error>Revisa las horas.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Coste (€)</mat-label>
-        <input matInput type="number" inputmode="decimal" step="any" formControlName="coste" />
-        <mat-error>Revisa el coste.</mat-error>
-      </mat-form-field>
-    </div>
-    @if (formulario.controls.tipo.value === 'riego') {
-      <div class="pareja">
-        <mat-form-field appearance="outline">
-          <mat-label>Empezó a las</mat-label>
-          <input matInput type="time" formControlName="hora" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Agua (m³)</mat-label>
-          <input matInput type="number" inputmode="decimal" step="any" formControlName="agua_m3" />
-          <mat-error>Revisa el agua.</mat-error>
-        </mat-form-field>
-      </div>
-      <p class="ayuda">
-        El coste es la luz de la bomba: se calcula solo con la hora, las horas y el precio de ese
-        día.
-        @if (!ajustes.valor().caudal_m3h) {
-          Para calcular también el agua, pon cuánta saca la bomba en Más, Ajustes.
-        }
-      </p>
-    }
-    @if (maquinas().length) {
-      <mat-form-field appearance="outline">
-        <mat-label>Máquina</mat-label>
-        <mat-select formControlName="maquina_id">
-          <mat-option [value]="null">Ninguna</mat-option>
-          @for (m of maquinas(); track m.id) {
-            <mat-option [value]="m.id">{{ m.nombre }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-    <mat-form-field appearance="outline">
-      <mat-label>Nota</mat-label>
-      <textarea matInput formControlName="nota" rows="4"></textarea>
-      <mat-error>La nota es demasiado larga.</mat-error>
-    </mat-form-field>
+    <section class="bloque entra">
+      <app-opciones
+        etiqueta="Qué has hecho"
+        siFalla="Elige qué has hecho."
+        formControlName="tipo"
+        [opciones]="tipos"
+      />
+      @if (formulario.controls.tipo.value === 'tractor') {
+        <app-opciones etiqueta="Apero" formControlName="apero" [opciones]="aperos" />
+      }
+    </section>
 
-    @if (fotos().length || nuevas().length) {
-      <div class="fotos">
-        @for (f of fotos(); track f.id) {
-          <div class="foto">
-            <app-foto [foto]="f" />
-            @if (parcela.puedeEditar()) {
-              <button mat-mini-fab type="button" (click)="quitar(f)" aria-label="Quitar foto">
+    <section class="bloque entra" style="--i: 1">
+      <h2>Cuándo y dónde</h2>
+      <app-campo etiqueta="Fecha" icono="calendario" [atajos]="atajos">
+        <input type="date" formControlName="fecha" />
+      </app-campo>
+      @if (zonas().length) {
+        <app-opciones
+          etiqueta="Zona"
+          icono="sitio"
+          formControlName="zona_id"
+          [opciones]="opcionesDeZona()"
+        />
+      }
+    </section>
+
+    <section class="bloque entra" style="--i: 2">
+      <h2>Tiempo y coste</h2>
+      <app-campo class="medio" etiqueta="Horas" icono="reloj" sufijo="h">
+        <input type="number" inputmode="decimal" step="any" formControlName="horas" />
+      </app-campo>
+      <app-campo class="medio" etiqueta="Coste" icono="gasto" sufijo="€">
+        <input type="number" inputmode="decimal" step="any" formControlName="coste" />
+      </app-campo>
+      @if (formulario.controls.tipo.value === 'riego') {
+        <app-campo class="medio" etiqueta="Empezó a las" icono="programar">
+          <input type="time" formControlName="hora" />
+        </app-campo>
+        <app-campo class="medio" etiqueta="Agua" icono="riego" sufijo="m³">
+          <input type="number" inputmode="decimal" step="any" formControlName="agua_m3" />
+        </app-campo>
+        <p class="ayuda">
+          El coste es la luz de la bomba. Se calcula solo con la hora, las horas y el precio de ese
+          día.
+          @if (!ajustes.valor().caudal_m3h) {
+            Para calcular también el agua, pon cuánta saca la bomba en «Ajustes de la finca».
+          }
+        </p>
+      } @else {
+        <p class="ayuda">Son opcionales. El coste se suma solo en Cuentas.</p>
+      }
+      @if (maquinas().length) {
+        <app-opciones
+          etiqueta="Máquina"
+          icono="tractor"
+          ayuda="Sus horas se suman solas y te avisará del mantenimiento."
+          formControlName="maquina_id"
+          [opciones]="opcionesDeMaquina()"
+        />
+      }
+    </section>
+
+    <section class="bloque entra" style="--i: 3">
+      <h2>Notas y fotos</h2>
+      <app-campo etiqueta="Nota" icono="nota">
+        <textarea
+          formControlName="nota"
+          rows="3"
+          placeholder="Lo que quieras recordar más adelante"
+        ></textarea>
+      </app-campo>
+
+      @if (fotos().length || nuevas().length) {
+        <div class="fotos">
+          @for (f of fotos(); track f.id) {
+            <div class="foto">
+              <app-foto [foto]="f" />
+              @if (parcela.puedeEditar()) {
+                <button mat-mini-fab type="button" (click)="quitar(f)" aria-label="Quitar foto">
+                  <mat-icon svgIcon="quitar" />
+                </button>
+              }
+            </div>
+          }
+          @for (n of nuevas(); track n.id) {
+            <div class="foto">
+              <img [src]="n.url" alt="Foto nueva" />
+              <button
+                mat-mini-fab
+                type="button"
+                (click)="quitarNueva(n.id)"
+                aria-label="Quitar foto"
+              >
                 <mat-icon svgIcon="quitar" />
               </button>
-            }
-          </div>
-        }
-        @for (n of nuevas(); track n.id) {
-          <div class="foto">
-            <img [src]="n.url" alt="Foto nueva" />
-            <button mat-mini-fab type="button" (click)="quitarNueva(n.id)" aria-label="Quitar foto">
-              <mat-icon svgIcon="quitar" />
-            </button>
-          </div>
-        }
-      </div>
-    }
-
-    @if (parcela.puedeEditar()) {
-      <input
-        #archivos
-        hidden
-        type="file"
-        accept="image/*"
-        multiple
-        (change)="anadirFotos(archivos)"
-      />
-      <button
-        mat-stroked-button
-        type="button"
-        [appOcupado]="preparando()"
-        (click)="archivos.click()"
-      >
-        <mat-icon svgIcon="camara" aria-hidden="true" />
-        Añadir fotos
-      </button>
-      <button mat-flat-button type="submit" [disabled]="preparando()" [appOcupado]="guardando()">
-        Guardar
-      </button>
-    }
+            </div>
+          }
+        </div>
+      }
+      @if (parcela.puedeEditar()) {
+        <input
+          #archivos
+          hidden
+          type="file"
+          accept="image/*"
+          multiple
+          (change)="anadirFotos(archivos)"
+        />
+        <button class="camara" type="button" [appOcupado]="preparando()" (click)="archivos.click()">
+          <mat-icon svgIcon="camara" aria-hidden="true" />
+          Añadir fotos
+        </button>
+      }
+    </section>
     @if (labor(); as l) {
       <p class="autor">Apuntada por {{ parcela.nombreDe(l.creado_por) }}</p>
+    }
+    @if (parcela.puedeEditar()) {
+      <div class="guardar">
+        <button mat-flat-button type="submit" [disabled]="preparando()" [appOcupado]="guardando()">
+          Guardar
+        </button>
+      </div>
     }
   </form>
 }

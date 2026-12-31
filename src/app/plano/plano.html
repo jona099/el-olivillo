@@ -1,4 +1,4 @@
-<h1>Plano</h1>
+<app-cabecera titulo="Plano" [volver]="null" />
 <div class="marco">
   <div #lienzo class="lienzo"></div>
   @if (!cargado()) {
@@ -17,7 +17,7 @@
 </div>
 
 @if (editar()) {
-  <p role="status">
+  <p class="paso" role="status">
     @if (dibujando()) {
       Toca cada esquina en el mapa y, para cerrar la forma, vuelve a tocar la primera.
     } @else {
@@ -61,13 +61,8 @@
   @if (!zonas()) {
     <app-esqueleto />
   }
-  <mat-nav-list aria-label="Zonas">
-    @for (z of zonas(); track z.id) {
-      <a mat-list-item class="entra" [style.--i]="$index" [routerLink]="['/zonas', z.id]">
-        <span matListItemIcon class="muestra" [style.background]="tipos[z.tipo].color"></span>
-        <span matListItemTitle>{{ z.nombre }}</span>
-        <span matListItemLine>{{ textoSuperficie(z.superficie_m2) }}</span>
-      </a>
-    }
-  </mat-nav-list>
+  @if (zonas()?.length) {
+    <h2>Zonas</h2>
+    <app-filas nombre="Zonas" [filas]="filas()" />
+  }
 }

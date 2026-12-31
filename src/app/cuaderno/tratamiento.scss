@@ -34,3 +34,12 @@ p a {
 .segmentos {
   margin-bottom: 0;
 }
+
+.guardar {
+  grid-template-columns: 1.4fr 1fr;
+
+  button {
+    height: 54px;
+    line-height: 1.2;
+  }
+}

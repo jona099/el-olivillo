@@ -1,10 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
 import { RouterLink } from '@angular/router';
 import type { Recinto } from '../core/bd-local';
 import { buscarParcela, limpiarReferencia } from '../core/catastro';
@@ -12,8 +9,11 @@ import { enVivo } from '../core/en-vivo';
 import { textoSuperficie } from '../core/geometria';
 import { ParcelaActiva } from '../core/parcela';
 import { Sesion } from '../core/sesion';
+import { Cabecera } from '../ui/cabecera';
+import { Campo } from '../ui/campo';
 import { Interfaz } from '../ui/interfaz';
 import { Ocupado } from '../ui/ocupado';
+import { Sello } from '../ui/sello';
 
 @Component({
   selector: 'app-contorno',
@@ -21,75 +21,100 @@ import { Ocupado } from '../ui/ocupado';
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatListModule,
+    Cabecera,
+    Campo,
     Ocupado,
+    Sello,
   ],
   template: `
-    <div class="titulo">
-      <a mat-icon-button routerLink="/plano" aria-label="Volver">
-        <mat-icon svgIcon="volver" />
-      </a>
-      <h1>Contorno</h1>
-    </div>
+    <app-cabecera titulo="Contorno" volver="/plano" />
 
-    <h2>Perímetro real</h2>
-    <p>
-      @if (perimetro(); as p) {
-        {{ textoSuperficie(p.superficie_m2) }}
+    <section class="tarjeta entra">
+      <h2>Parcelas del Catastro</h2>
+      @if (catastrales().length) {
+        <ul>
+          @for (r of catastrales(); track r.id) {
+            <li>
+              <app-sello icono="documento" />
+              <span class="textos">
+                <strong>{{ r.referencia }}</strong>
+                <span class="apagado">{{ textoSuperficie(r.superficie_m2) }}</span>
+              </span>
+              @if (parcela.puedeEditar()) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="quitar(r)"
+                  [attr.aria-label]="'Quitar ' + r.referencia"
+                >
+                  <mat-icon svgIcon="borrar" />
+                </button>
+              }
+            </li>
+          }
+        </ul>
       } @else {
-        Todavía no está dibujado.
+        <p>Añade cada parcela con su referencia y su contorno saldrá solo en el plano.</p>
       }
-    </p>
-    @if (parcela.puedeEditar()) {
-      <a mat-stroked-button routerLink="/plano" [queryParams]="{ editar: 'perimetro' }">
-        {{ perimetro() ? 'Ajustar perímetro' : 'Dibujar perímetro' }}
-      </a>
-    }
+      @if (parcela.puedeEditar()) {
+        <form [formGroup]="formulario" (ngSubmit)="buscar()">
+          <app-campo
+            etiqueta="Referencia catastral"
+            icono="documento"
+            ayuda="14 o 20 letras y números. Está en el recibo del IBI."
+            [fallo]="error()"
+          >
+            <input
+              formControlName="referencia"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </app-campo>
+          <button mat-flat-button type="submit" [appOcupado]="buscando()">Añadir parcela</button>
+        </form>
+      }
+    </section>
 
-    <h2>Parcelas del Catastro</h2>
-    @if (catastrales().length) {
-      <mat-list>
-        @for (r of catastrales(); track r.id) {
-          <mat-list-item>
-            <span matListItemTitle>{{ r.referencia }}</span>
-            <span matListItemLine>{{ textoSuperficie(r.superficie_m2) }}</span>
-            @if (parcela.puedeEditar()) {
-              <button
-                mat-icon-button
-                matListItemMeta
-                type="button"
-                (click)="quitar(r)"
-                [attr.aria-label]="'Quitar ' + r.referencia"
-              >
-                <mat-icon svgIcon="borrar" />
-              </button>
-            }
-          </mat-list-item>
+    <section class="tarjeta entra" style="--i: 1">
+      <h2>Perímetro real</h2>
+      <p>
+        @if (perimetro(); as p) {
+          {{ textoSuperficie(p.superficie_m2) }}.
+        } @else {
+          Todavía no está dibujado.
         }
-      </mat-list>
-    } @else {
-      <p>Ninguna todavía.</p>
-    }
-    @if (parcela.puedeEditar()) {
-      <form [formGroup]="formulario" (ngSubmit)="buscar()">
-        <mat-form-field appearance="outline">
-          <mat-label>Referencia catastral</mat-label>
-          <input matInput formControlName="referencia" autocapitalize="characters" />
-          <mat-hint>14 o 20 caracteres</mat-hint>
-        </mat-form-field>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
-        }
-        <button mat-flat-button type="submit" [appOcupado]="buscando()">Añadir parcela</button>
-      </form>
-    }
+        Úsalo si la valla no coincide con el Catastro.
+      </p>
+      @if (parcela.puedeEditar()) {
+        <a mat-stroked-button routerLink="/plano" [queryParams]="{ editar: 'perimetro' }">
+          {{ perimetro() ? 'Ajustar perímetro' : 'Dibujar perímetro' }}
+        </a>
+      }
+    </section>
   `,
   styles: `
     form {
-      margin-top: 12px;
+      margin-top: 18px;
+    }
+    ul {
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 64px;
+    }
+    .textos {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
   `,
 })

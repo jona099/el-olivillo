@@ -1,23 +1,42 @@
 @if (sesion.usuario()) {
   <header>
-    <img src="icons/logo-simple.svg" width="44" height="44" alt="" />
-    <span class="nombre">El Olivillo</span>
-    <span role="status">
-      <a routerLink="/cuenta" class="estado">
-        <mat-icon
-          [svgIcon]="sincronizacion.estado().icono"
-          [class.gira]="sincronizacion.estado().icono === 'sincronizando'"
-          aria-hidden="true"
-        />
-        {{ sincronizacion.estado().texto }}
-      </a>
-    </span>
+    <a class="marca" routerLink="/" aria-label="El Olivillo, inicio">
+      <img src="icons/logo-simple.svg" width="42" height="42" alt="" />
+    </a>
+    <div class="nombre">
+      <span>El Olivillo</span>
+      <span role="status">
+        <a routerLink="/cuenta" class="estado">
+          <mat-icon
+            [svgIcon]="sincronizacion.estado().icono"
+            [class.gira]="sincronizacion.estado().icono === 'sincronizando'"
+            aria-hidden="true"
+          />
+          {{ sincronizacion.estado().texto }}
+        </a>
+      </span>
+    </div>
+    <button
+      type="button"
+      class="redondo"
+      aria-label="Ayuda de esta pantalla"
+      (click)="ayuda.set(true)"
+    >
+      <mat-icon svgIcon="ayuda" />
+    </button>
+    <a routerLink="/cuenta" class="redondo inicial" aria-label="Mi cuenta">
+      @if (inicial(); as i) {
+        {{ i }}
+      } @else {
+        <mat-icon svgIcon="persona" />
+      }
+    </a>
   </header>
 }
-<main [class.con-barra]="sesion.usuario()">
-  <router-outlet />
+<main [class.con-barra]="conBarra()" [class.dentro]="sesion.usuario()">
+  <router-outlet (activate)="abierta = $event" (deactivate)="abierta = null" />
 </main>
-@if (sesion.usuario()) {
+@if (conBarra()) {
   <nav aria-label="Secciones" [style.--activa]="seccion()" [class.ninguna]="seccion() < 0">
     <span class="indicador" aria-hidden="true"></span>
     @for (s of secciones; track s.ruta) {
@@ -31,5 +50,10 @@
       </a>
     }
   </nav>
+}
+@defer (when ayuda()) {
+  @if (ayuda()) {
+    <app-ayuda-rapida [url]="url()" (cerrar)="ayuda.set(false)" />
+  }
 }
 <app-capas />

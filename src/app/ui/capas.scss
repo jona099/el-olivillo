@@ -22,7 +22,7 @@
   min-height: 56px;
   padding: 8px 8px 8px 16px;
   border-radius: 18px;
-  background: var(--color-primario-oscuro);
+  background: var(--color-tierra);
   color: var(--color-sobre-primario);
   font-size: 14.5px;
   font-weight: 500;
@@ -45,7 +45,7 @@
     padding: 0 14px;
     border: 0;
     border-radius: 999px;
-    background: rgb(255 255 255 / 14%);
+    background: rgb(255 255 255 / 16%);
     color: inherit;
     font: inherit;
     font-weight: 600;
@@ -73,93 +73,10 @@
   animation: baja 180ms ease-in forwards;
 }
 
-dialog {
-  box-sizing: border-box;
-  width: min(360px, calc(100vw - 32px));
-  padding: 28px 20px 20px;
-  border: 0;
-  border-radius: 28px;
-  background: var(--color-superficie);
-  color: var(--color-primario-oscuro);
-  text-align: center;
-  opacity: 0;
-  transform: translateY(24px) scale(0.96);
-  transition:
-    opacity 200ms ease-out,
-    transform 320ms var(--curva),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
-
-  &::backdrop {
-    background: rgb(37 42 24 / 45%);
-    opacity: 0;
-    transition:
-      opacity 200ms ease-out,
-      overlay 200ms allow-discrete,
-      display 200ms allow-discrete;
-  }
-
-  &[open],
-  &[open]::backdrop {
-    opacity: 1;
-    transform: none;
-  }
-
-  @starting-style {
-    &[open] {
-      opacity: 0;
-      transform: translateY(24px) scale(0.96);
-    }
-
-    &[open]::backdrop {
-      opacity: 0;
-    }
-  }
-
-  h2 {
-    margin: 14px 0 6px;
-    font: 500 22px/1.25 var(--letra-titulos);
-    text-wrap: balance;
-  }
-
-  p {
-    margin: 0;
-    color: var(--color-suave);
-    text-wrap: pretty;
-  }
-}
-
 .sello {
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--color-relleno);
-  color: var(--color-primario);
-
-  &.peligro {
-    background: color-mix(in srgb, var(--color-acento) 14%, var(--color-superficie));
-    color: var(--color-acento);
-  }
-}
-
-.botones {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 24px;
-
-  button {
-    height: auto;
-    min-height: 48px;
-    padding: 6px 12px;
-  }
-
-  .peligro {
-    --mat-button-filled-container-color: var(--color-acento);
-    --mat-button-filled-label-text-color: #fff;
-  }
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
 }
 
 .espera {
@@ -168,7 +85,7 @@ dialog {
   z-index: 1200;
   display: grid;
   place-items: center;
-  background: rgb(239 240 232 / 82%);
+  background: rgb(233 228 211 / 86%);
   backdrop-filter: blur(6px);
   animation: aparece 180ms ease-out;
 
@@ -187,7 +104,7 @@ dialog {
   }
 }
 
-.caja {
+.centro {
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -11,7 +11,7 @@ function ruta(s: ActivatedRouteSnapshot): string {
 /** Las secciones de la barra están en el primer plano; lo demás se abre encima. */
 export function profundidad(camino: string): number {
   if (['', 'tareas', 'plano', 'tiempo', 'mas', 'entrar'].includes(camino)) return 0;
-  if (/^(zonas|cuenta)/.test(camino)) return 1;
+  if (/^(zonas|cuenta|ayuda)/.test(camino)) return 1;
   // Dentro de Más: la pantalla, lo que se abre desde ella y los formularios.
   if (/^(ficha|cuaderno\/)/.test(camino)) return 3;
   return /^(agua|luz|cuentas|cosecha|lluvia|inventario|maquinas|cuaderno|poda|comparar|exportar)$/.test(
@@ -20,6 +20,10 @@ export function profundidad(camino: string): number {
     ? 1
     : 2;
 }
+
+/** Pantallas para rellenar: abajo va el botón de guardar en vez de la barra de secciones. */
+export const esFormulario = (url: string) =>
+  /^\/(labores\/|tareas\/|cuaderno\/|ficha\/|ajustes|zonas\/nueva|tiempo\/avisos)/.test(url);
 
 /** Elige hacia dónde se mueve la pantalla: la animación está en styles.scss. */
 export function alCambiarPantalla({ transition, from, to }: ViewTransitionInfo): void {

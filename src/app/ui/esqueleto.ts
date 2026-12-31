@@ -19,8 +19,8 @@ import { Component, computed, input } from '@angular/core';
   styles: `
     :host {
       display: block;
-      border: 1px solid var(--color-borde);
       border-radius: var(--radio);
+      box-shadow: var(--canto);
       background: var(--color-superficie);
       /* Si los datos llegan enseguida no se llega a ver. */
       animation: aparece 200ms 120ms ease-out backwards;
@@ -48,8 +48,8 @@ import { Component, computed, input } from '@angular/core';
     }
     .circulo {
       flex: none;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
     }
     @keyframes aparece {

@@ -1,0 +1,469 @@
+// Formularios: bloques con título, rótulo encima de cada campo y la ayuda debajo.
+// Aquí y no en ui/campo.ts porque los <input> llegan desde fuera del componente.
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bloque {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 12px;
+  align-items: start;
+  padding: 18px 16px 20px;
+
+  > * {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  // Dos campos cortos comparten línea.
+  > .medio {
+    grid-column: auto;
+  }
+
+  > h2 {
+    font-size: 19px;
+  }
+
+  > h2 + .ayuda {
+    margin-top: -14px;
+  }
+}
+
+app-campo,
+app-opciones,
+.campo {
+  display: block;
+  min-width: 0;
+}
+
+.rotulo {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 7px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hace-falta {
+  color: var(--color-aviso);
+}
+
+// Hundido en la arena, con el surco marcado debajo.
+.caja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 54px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-bottom: 2px solid var(--color-surco);
+  border-radius: 14px;
+  background: var(--color-campo);
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+
+  > mat-icon {
+    flex: none;
+    margin-left: 14px;
+    color: var(--color-suave);
+    pointer-events: none;
+    transition: color 160ms ease-out;
+  }
+
+  input,
+  select,
+  textarea {
+    flex: 1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 51px;
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 13px;
+    outline: 0;
+    appearance: none;
+    background: none;
+    color: var(--color-primario-oscuro);
+    font: 500 16px/1.4 var(--letra);
+  }
+
+  mat-icon + input,
+  mat-icon + select,
+  mat-icon + textarea {
+    padding-left: 10px;
+  }
+
+  textarea {
+    display: block;
+    padding-block: 14px;
+    resize: vertical;
+    field-sizing: content;
+    min-height: 92px;
+    max-height: 50dvh;
+  }
+
+  &:has(textarea) > mat-icon {
+    align-self: flex-start;
+    margin-top: 14px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #6d6b54;
+    font-weight: 400;
+    opacity: 1;
+  }
+
+  // Las flechas de los números estorban con los dedos.
+  input[type='number'] {
+    appearance: textfield;
+    font-variant-numeric: tabular-nums;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+    }
+  }
+
+  // Todo el campo abre el calendario o el reloj, no solo su dibujo.
+  input[type='date'],
+  input[type='time'] {
+    position: relative;
+
+    &::-webkit-calendar-picker-indicator {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+
+  select {
+    padding-right: 42px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  &:has(select)::after {
+    content: '';
+    position: absolute;
+    right: 18px;
+    width: 8px;
+    height: 8px;
+    margin-top: -5px;
+    border: solid var(--color-primario);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    pointer-events: none;
+  }
+
+  .sufijo {
+    flex: none;
+    padding-right: 16px;
+    color: var(--color-suave);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  > .mat-mdc-icon-button {
+    flex: none;
+    margin-right: 3px;
+  }
+
+  &:focus-within {
+    border-color: var(--color-primario);
+    background: var(--color-superficie);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primario) 20%, transparent);
+
+    > mat-icon {
+      color: var(--color-primario);
+    }
+  }
+
+  &:has(:disabled) {
+    border-bottom-color: var(--color-borde-fuerte);
+    background: none;
+  }
+
+  :disabled {
+    color: var(--color-suave);
+    -webkit-text-fill-color: var(--color-suave);
+    opacity: 1;
+  }
+}
+
+.con-fallo .caja {
+  border-color: var(--color-acento);
+  background: color-mix(in srgb, var(--color-acento) 8%, var(--color-superficie));
+}
+
+.ayuda,
+.fallo {
+  margin: 7px 2px 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ayuda {
+  color: var(--color-suave);
+}
+
+.fallo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-aviso);
+  font-weight: 600;
+  animation: avisa 320ms var(--curva);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@keyframes avisa {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+// Valores frecuentes a un toque: hoy, ayer…
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+
+  button {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--color-borde-fuerte);
+    border-radius: 999px;
+    background: none;
+    color: var(--color-primario);
+    font: 600 13.5px var(--letra);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-primario);
+      background: var(--tinta-fondo);
+    }
+  }
+}
+
+// ─── Elegir una entre varias ─────────────────────────────────────────────────
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 6px 16px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-bottom: 2px solid var(--color-surco);
+  border-radius: 14px;
+  background: var(--color-campo);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    scale 160ms var(--curva);
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .punto {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    box-shadow: inset 0 0 0 1px rgb(58 42 29 / 30%);
+  }
+
+  mat-icon {
+    flex: none;
+    color: var(--tinta);
+    transition: color 160ms ease-out;
+  }
+
+  &:active {
+    scale: 0.96;
+  }
+
+  &:has(:checked) {
+    border-color: var(--color-primario);
+    background: var(--color-primario);
+    color: var(--color-sobre-primario);
+
+    mat-icon {
+      color: var(--color-ocre);
+    }
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid color-mix(in srgb, var(--color-acento) 70%, transparent);
+    outline-offset: 2px;
+  }
+
+  &:has(:disabled) {
+    border-bottom-color: var(--color-borde-fuerte);
+    cursor: default;
+
+    input {
+      cursor: default;
+    }
+
+    &:not(:has(:checked)) {
+      background: none;
+      color: var(--color-suave);
+    }
+  }
+}
+
+// Con dibujo: tres por línea, el dibujo arriba.
+.mosaico {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  .opcion {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 84px;
+    padding: 10px 2px;
+    font-size: 12.5px;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    mat-icon {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  &:has(> :first-child:nth-last-child(2)) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  // La que se queda sola ocupa la línea entera.
+  .opcion:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 10px;
+    min-height: 50px;
+
+    mat-icon {
+      width: 24px;
+      height: 24px;
+    }
+  }
+}
+
+@media (min-width: 600px) {
+  .mosaico {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .opcion:last-child:nth-child(3n + 1) {
+      grid-column: auto;
+      flex-direction: column;
+      min-height: 84px;
+    }
+  }
+}
+
+// ─── Interruptores ───────────────────────────────────────────────────────────
+// Ocupan la línea, con el texto a la izquierda: se acierta con el dedo.
+mat-slide-toggle.mat-mdc-slide-toggle {
+  display: block;
+
+  .mdc-form-field {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    padding: 0 14px;
+    border: 1px solid var(--color-borde-fuerte);
+    border-bottom: 2px solid var(--color-surco);
+    border-radius: 14px;
+    background: var(--color-campo);
+  }
+
+  .mdc-label {
+    flex: 1;
+    order: -1;
+    margin: 0;
+    padding: 14px 0;
+    font: 600 15px/1.35 var(--letra);
+  }
+}
+
+// ─── Guardar ─────────────────────────────────────────────────────────────────
+// Siempre a mano, pegado abajo mientras se rellena.
+.guardar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--color-fondo) 22%);
+  // Lo de debajo se puede tocar a través del degradado.
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+form:last-child > .guardar {
+  margin-bottom: -24px;
+}
+
+// Donde está la barra de secciones no se pega: va al final.
+.con-barra .guardar {
+  position: static;
+  margin: 0;
+  padding: 4px 0 0;
+  background: none;
+}
