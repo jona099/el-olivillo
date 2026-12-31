@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -7,8 +16,10 @@ import { AyudaRapida } from './ayuda/ayuda-rapida';
 import { Actualizacion } from './core/actualizacion';
 import { registrarIconos } from './core/iconos';
 import { ParcelaActiva } from './core/parcela';
+import { Reloj } from './core/reloj';
 import { Sesion } from './core/sesion';
 import { Sincronizacion } from './core/sincronizacion';
+import { momento } from './labores/momento';
 import { Capas } from './ui/capas';
 import { type ConCambios, esFormulario } from './ui/transiciones';
 
@@ -56,6 +67,12 @@ export class App {
     this.secciones.findIndex((s) => s.dentro.test(this.url())),
   );
 
+  private readonly reloj = inject(Reloj);
+  /** En la portada la cabecera es el cielo del dibujo; en las demás, el fondo. */
+  protected readonly cielo = computed(() =>
+    /^\/($|\?)/.test(this.url()) ? `cielo-${momento(this.reloj.ahora())}` : '',
+  );
+
   /** Rellenando algo, la barra deja su sitio al botón de guardar. */
   protected readonly conBarra = computed(
     () => !!this.sesion.usuario() && !esFormulario(this.url()),
@@ -71,6 +88,17 @@ export class App {
         this.ayuda.set(false);
         this.actualizacion.ofrecer();
       });
+    });
+    // La barra de estado del móvil sigue a la cabecera. En la entrada va la foto.
+    const documento = inject(DOCUMENT);
+    afterRenderEffect(() => {
+      this.cielo();
+      this.sesion.usuario();
+      const cabecera = documento.querySelector('app-root > header');
+      const color = cabecera && getComputedStyle(cabecera).getPropertyValue('--techo');
+      documento
+        .querySelector('meta[name=theme-color]')
+        ?.setAttribute('content', color || '#5b5638');
     });
     // La sesión también puede cerrarse sola, por ejemplo si se revoca desde Supabase.
     effect(() => {

@@ -129,6 +129,12 @@ html {
   );
 }
 
+// La portada va de lado a lado; con barra de desplazamiento se saldría unos puntos.
+app-root {
+  display: block;
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-height: 100%;
@@ -199,6 +205,46 @@ h2 {
       transform: scale(0.92);
     }
   }
+}
+
+// ─── Cielo ───────────────────────────────────────────────────────────────────
+// La cabecera y la portada comparten el de la hora que es.
+:root {
+  --techo: var(--color-fondo);
+  --letras: var(--color-primario-oscuro);
+}
+
+.cielo-amanecer {
+  --techo: #f0d3a2;
+  --horizonte: #fbeed2;
+  --sol: #eeb04a;
+  --sol-x: 12%;
+  --sol-y: 84px;
+}
+
+.cielo-dia {
+  --techo: #bcd4cf;
+  --horizonte: #f3ecd2;
+  --sol: #f0c766;
+  --sol-x: 80%;
+  --sol-y: 16px;
+}
+
+.cielo-atardecer {
+  --techo: #e9b27c;
+  --horizonte: #f8e0b8;
+  --sol: #e58a3c;
+  --sol-x: 82%;
+  --sol-y: 82px;
+}
+
+.cielo-noche {
+  --techo: #27312f;
+  --horizonte: #4a564b;
+  --letras: #f7f3e6;
+  --sol: #efe6c8;
+  --sol-x: 80%;
+  --sol-y: 16px;
 }
 
 // ─── Tarjetas y listas ───────────────────────────────────────────────────────

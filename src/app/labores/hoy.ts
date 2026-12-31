@@ -19,13 +19,16 @@ const ALERTA: Record<string, string> = { helada: 'Helada', lluvia: 'Lluvia', vie
 @Component({
   selector: 'app-hoy',
   imports: [DatePipe, RouterLink, MatIconModule],
-  host: { '[class]': 'momento()' },
+  host: { '[class]': "'cielo-' + momento()" },
   template: `
     <div class="cielo">
       <span class="astro" aria-hidden="true"></span>
+      <div class="lomas" aria-hidden="true">
+        <img src="ilustraciones/olivar.svg" alt="" />
+        <img src="ilustraciones/olivar.svg" alt="" />
+      </div>
       <h1>{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}</h1>
       <p>{{ fecha() | date: "EEEE, d 'de' MMMM" }}</p>
-      <img src="ilustraciones/olivar.svg" alt="" />
     </div>
     <ul aria-label="Resumen de hoy">
       <li>

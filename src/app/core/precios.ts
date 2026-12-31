@@ -1,8 +1,9 @@
-import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { leerPrecios, urlPrecios } from '../calculos/luz';
 import { Conexion } from './conexion';
 import { enVivo } from './en-vivo';
 import { hoy, sumar } from './fechas';
+import { Reloj } from './reloj';
 import { Sesion } from './sesion';
 
 /** Los de mañana salen hacia las 20:15. */
@@ -20,22 +21,16 @@ export class Precios {
   readonly porDia = computed(() => new Map((this.lista() ?? []).map((d) => [d.fecha, d])));
   readonly cargando = signal(false);
   readonly fallo = signal(false);
-  readonly ahora = signal(new Date());
+  readonly ahora = inject(Reloj).ahora;
 
   constructor() {
-    const documento = inject(DOCUMENT);
     effect(() => {
-      if (this.lista() && this.conexion.enLinea()) untracked(() => this.alDia());
+      const d = this.ahora();
+      if (this.lista() && this.conexion.enLinea()) untracked(() => this.alDia(d));
     });
-    documento.addEventListener('visibilitychange', () => {
-      if (documento.visibilityState === 'visible') this.alDia();
-    });
-    setInterval(() => this.alDia(), 60_000);
   }
 
-  private alDia(): void {
-    this.ahora.set(new Date());
-    const d = this.ahora();
+  private alDia(d: Date): void {
     const manana = d.getHours() * 60 + d.getMinutes() >= PUBLICADOS_MIN;
     void this.pedir(hoy());
     if (manana) void this.pedir(sumar(hoy(), 1, 'dias'));

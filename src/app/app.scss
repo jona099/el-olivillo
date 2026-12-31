@@ -1,4 +1,4 @@
-// Banda oliva que acaba en dos lomas: la de tierra asoma por detrás.
+// Sin franja: es del color de lo que tiene debajo y va alineada con el contenido.
 header {
   position: sticky;
   top: 0;
@@ -7,20 +7,19 @@ header {
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: calc(62px + env(safe-area-inset-top));
-  padding: calc(4px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0
-    max(12px, env(safe-area-inset-left));
-  background: var(--color-primario);
-  color: var(--color-sobre-primario);
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding: calc(6px + env(safe-area-inset-top)) max(16px, 50% - 380px) 6px;
+  background: var(--techo);
+  color: var(--letras);
   view-transition-name: cabecera;
 
+  // Lo que pasa por debajo se desvanece en vez de cortarse.
   &::after {
     content: '';
     position: absolute;
-    inset: calc(100% - 1px) 0 auto;
-    height: 15px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 15' preserveAspectRatio='none'%3E%3Cpath fill='%23a0633f' d='M0 0h400v4c-60 9-120 11-190 6S60 2 0 13z'/%3E%3Cpath fill='%234b5430' d='M0 0h400v2c-70-1-130 10-215 7S70 1 0 8z'/%3E%3C/svg%3E")
-      0 0 / 100% 100% no-repeat;
+    inset: 100% 0 auto;
+    height: 12px;
+    background: linear-gradient(var(--techo), transparent);
     pointer-events: none;
   }
 }
@@ -29,11 +28,11 @@ header {
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
+  width: 44px;
   height: 48px;
+  margin-left: -4px;
 
-  // El logo es oliva: aquí, en claro.
-  img {
+  .cielo-noche & img {
     filter: brightness(0) invert(0.95) sepia(0.12);
   }
 }
@@ -43,7 +42,7 @@ header {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font: 500 19px/1.15 var(--letra-titulos);
+  font: 500 21px/1.15 var(--letra-titulos);
 }
 
 .estado {
@@ -53,8 +52,8 @@ header {
   // Se toca bien aunque sea pequeño.
   margin: -6px 0 -8px -4px;
   padding: 6px 8px 8px 4px;
-  color: #dfe2c8;
-  font: 500 12.5px/1.25 var(--letra);
+  color: inherit;
+  font: 500 13px/1.25 var(--letra);
   text-decoration: none;
 
   mat-icon {
@@ -74,7 +73,7 @@ header {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 13%);
+  background: color-mix(in srgb, var(--letras) 9%, transparent);
   color: inherit;
   cursor: pointer;
   transition: scale 160ms var(--curva);
@@ -85,8 +84,8 @@ header {
 }
 
 .inicial {
-  background: var(--color-ocre);
-  color: var(--color-tierra);
+  background: var(--letras);
+  color: var(--techo);
   font: 600 19px/1 var(--letra-titulos);
   text-decoration: none;
 }
@@ -104,7 +103,7 @@ header {
 main.dentro {
   max-width: 760px;
   margin: 0 auto;
-  padding: 26px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
 }
 
 main.con-barra {

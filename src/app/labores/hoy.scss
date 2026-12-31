@@ -1,14 +1,8 @@
+// Ocupa todo el ancho y sale de debajo de la cabecera, que es del mismo cielo.
 :host {
-  --arriba: #bcd4cf;
-  --abajo: #f3ecd2;
-  --letras: var(--color-primario-oscuro);
-  --sol: #f0c766;
-  --sol-x: 78%;
-  --sol-y: 26px;
-
   display: block;
-  margin-bottom: 20px;
-  border-radius: 28px;
+  margin: -14px calc(50% - 50vw) 22px;
+  border-radius: 0 0 30px 30px;
   // El suelo del dibujo sigue hacia abajo y sostiene el resumen.
   background: #8f5a37;
   box-shadow: 0 3px 0 #6f4329;
@@ -16,45 +10,18 @@
   overflow: hidden;
 }
 
-:host(.amanecer) {
-  --arriba: #f0d3a2;
-  --abajo: #fbeed2;
-  --sol: #eeb04a;
-  --sol-x: 12%;
-  --sol-y: 96px;
-}
-
-:host(.atardecer) {
-  --arriba: #e9b27c;
-  --abajo: #f8e0b8;
-  --sol: #e58a3c;
-  --sol-x: 82%;
-  --sol-y: 92px;
-}
-
-:host(.noche) {
-  --arriba: #27312f;
-  --abajo: #4a564b;
-  --letras: #f7f3e6;
-  --sol: #efe6c8;
-
-  img {
-    filter: brightness(0.62) saturate(0.8);
-  }
-}
-
 .cielo {
   position: relative;
   box-sizing: border-box;
-  height: 208px;
-  padding: 20px;
-  background: linear-gradient(var(--arriba), var(--abajo) 72%);
+  height: 196px;
+  padding: 10px max(16px, 50% - 380px) 0;
+  background: linear-gradient(var(--techo), var(--horizonte) 72%);
   overflow: hidden;
 
   h1 {
     position: relative;
-    max-width: 250px;
-    font-size: 29px;
+    max-width: 270px;
+    font-size: 30px;
     text-wrap: balance;
   }
 
@@ -67,14 +34,42 @@
       text-transform: uppercase;
     }
   }
+}
+
+.lomas {
+  position: absolute;
+  inset: auto 0 -1px;
+  display: flex;
 
   img {
-    position: absolute;
-    inset: auto 0 -1px;
+    flex: none;
     width: 100%;
-    height: 118px;
+    height: 122px;
     object-fit: cover;
     object-position: 62% 100%;
+  }
+
+  :host(.cielo-noche) & {
+    filter: brightness(0.62) saturate(0.8);
+  }
+}
+
+// En ancho van dos dibujos en espejo, para que las lomas casen y no crezcan tanto.
+@media (min-width: 600px) {
+  .cielo {
+    height: calc(110px + 17.5vw);
+  }
+
+  .lomas img {
+    width: 50%;
+    height: auto;
+    // Sin el borde derecho, donde la loma del fondo asoma en pico.
+    aspect-ratio: 740 / 260;
+    object-position: 0 100%;
+
+    + img {
+      scale: -1 1;
+    }
   }
 }
 
@@ -90,7 +85,7 @@
   animation: sale 1100ms var(--curva) backwards;
 }
 
-:host(.noche) .astro {
+:host(.cielo-noche) .astro {
   // Luna en cuarto.
   background: none;
   box-shadow: inset -13px -5px 0 0 var(--sol);
@@ -102,7 +97,7 @@ ul {
   grid-auto-flow: column;
   gap: 8px;
   margin: 0;
-  padding: 8px 10px 10px;
+  padding: 8px max(16px, 50% - 380px) 12px;
   list-style: none;
 }
 
@@ -151,16 +146,5 @@ a {
 @keyframes sale {
   from {
     translate: 0 90px;
-  }
-}
-
-// En ancho el dibujo crece con el cielo, para que no se corten las lomas.
-@media (min-width: 600px) {
-  .cielo {
-    height: 330px;
-
-    img {
-      height: auto;
-    }
   }
 }
